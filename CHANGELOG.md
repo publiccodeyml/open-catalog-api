@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `webhook_delivery_failures_total` on `/metrics`, counting failed
   webhook deliveries by `reason`: `transport` when no response arrived,
   `status` for a non-2xx response. It carries no webhook ID or URL.
+- `docs/architecture.md`, an overview of the components around the API,
+  of the request path, of the data model, and of the event and webhook
+  pipeline. The README links it.
 
 ### Changed
 
