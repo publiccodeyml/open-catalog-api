@@ -143,8 +143,7 @@ not a prerelease, with a PostgreSQL container. Copy `.env.example` to
 docker compose -f compose.prod.yml up -d
 ```
 
-The API listens on `127.0.0.1:3000`. Put a reverse proxy in front of it
-and set `TRUSTED_PROXIES` as described above.
+The API listens on `127.0.0.1:3000`. Put a reverse proxy in front of it.
 
 ## Contributing
 
