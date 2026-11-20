@@ -70,6 +70,18 @@ func TestNULCharactersAreRefused(t *testing.T) {
 			expectedBody:        `{"title":"can't update Software","detail":"the string at /0/value must not contain NUL characters (U+0000)","status":422}`,
 		},
 		{
+			description: "PATCH software with a JSON Patch repeating a member name",
+			query:       "PATCH /v1/software/" + rootSoftwareID,
+			body:        `[{"op":"replace","op":"replace","path":"/publiccodeYml","value":"x\u0000y"}]`,
+			headers: map[string][]string{
+				"Authorization": {goodToken},
+				"Content-Type":  {"application/json-patch+json"},
+			},
+			expectedCode:        422,
+			expectedContentType: "application/problem+json",
+			expectedBody:        `{"title":"can't update Software","detail":"the string at /0/value must not contain NUL characters (U+0000)","status":422}`,
+		},
+		{
 			description:         "PATCH software analysis with a NUL in a member name",
 			query:               "PATCH /v1/software/" + rootSoftwareID + "/analysis",
 			body:                `{"badges":{"v":1,"a\u0000b":true}}`,

@@ -17,6 +17,8 @@ func TestCheckNULCharacters(t *testing.T) {
 		{"invalid JSON is left to the decoder", `{"a" "\u0000"}`, ""},
 		{"nested value", `{"a":[1,{"b":"x\u0000"}]}`, "the string at /a/1/b must not contain NUL characters (U+0000)"},
 		{"member name", `{"a\u0000":1}`, "the string at /a\u0000 must not contain NUL characters (U+0000)"},
+		{"repeated member name", `[{"op":"add","op":"add","value":"x\u0000"}]`, "the string at /0/value must not contain NUL characters (U+0000)"},
+		{"invalid UTF-8", "{\"a\":\"\xff\",\"b\":\"\\u0000\"}", "the string at /b must not contain NUL characters (U+0000)"},
 		{"top level string", `"\u0000"`, "the string at / must not contain NUL characters (U+0000)"},
 	}
 

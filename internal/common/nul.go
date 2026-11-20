@@ -17,13 +17,16 @@ const nulEscape = `\u0000`
 // names included, contains U+0000. PostgreSQL text and jsonb columns refuse
 // it, so the write would fail with a 500. The detail names the string by
 // its JSON pointer. A body that is not valid JSON passes: the decoder that
-// runs next reports it.
+// runs next reports it. Repeated member names and invalid UTF-8 do not stop
+// the scan, because encoding/json, which decodes JSON Patch bodies, accepts
+// both.
 func CheckNULCharacters(body []byte, errorMessage string) error {
 	if !bytes.Contains(body, []byte(nulEscape)) {
 		return nil
 	}
 
-	decoder := jsontext.NewDecoder(bytes.NewReader(body))
+	decoder := jsontext.NewDecoder(bytes.NewReader(body),
+		jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
 
 	for {
 		token, err := decoder.ReadToken()
