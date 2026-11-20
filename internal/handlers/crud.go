@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"net/url"
 	"reflect"
@@ -199,6 +200,19 @@ type analysisOptions struct {
 	current func() (common.AnalysisData, error)
 }
 
+// checkAnalysisBody refuses an analysis body PostgreSQL can't store as
+// jsonb. encoding/json keeps a lone surrogate escape like \ud800 or invalid
+// UTF-8 in the raw namespaces, so the body is validated first: the NUL scan
+// stops at the first invalid string and would let a later \u0000 through.
+// Repeated member names stay allowed, as encoding/json allows them.
+func checkAnalysisBody(body []byte, title string) error {
+	if !jsontext.Value(body).IsValid(jsontext.AllowDuplicateNames(true)) {
+		return common.Error(fiber.StatusUnprocessableEntity, title, "invalid or malformed JSON")
+	}
+
+	return common.CheckNULCharacters(body, title) //nolint:wrapcheck
+}
+
 // patchAnalysis runs the PATCH sequence shared by the analysis endpoints:
 // decode the body, stamp every namespace with its timestamp, answer the
 // stored document when the patch is empty and merge it into model
@@ -209,8 +223,8 @@ func patchAnalysis(ctx *fiber.Ctx, gormdb *gorm.DB, model models.Analyzable, opt
 		return err //nolint:wrapcheck
 	}
 
-	if err := common.CheckNULCharacters(ctx.Body(), opts.title); err != nil {
-		return err //nolint:wrapcheck
+	if err := checkAnalysisBody(ctx.Body(), opts.title); err != nil {
+		return err
 	}
 
 	var incoming common.AnalysisData
