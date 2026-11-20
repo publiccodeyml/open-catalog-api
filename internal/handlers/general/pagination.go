@@ -1,6 +1,7 @@
 package general
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,6 +30,7 @@ var (
 	errInvalidPageSize    = errors.New("page[size] must be an integer")
 	errPageSizeOutOfRange = fmt.Errorf("page[size] must be between 1 and %d", MaxLimitCount)
 	errBothCursors        = errors.New("page[after] and page[before] cannot be used together")
+	errInvalidCursor      = errors.New("wrong cursor format in page[after] or page[before]")
 )
 
 type PaginationLinks struct {
@@ -80,13 +82,9 @@ func NewPaginatorWithConfig(ctx *fiber.Ctx, config *paginator.Config) (*paginato
 		mergedConf.Order = config.Order
 	}
 
-	after := ctx.Query("page[after]")
-	before := ctx.Query("page[before]")
-
-	// The paginator applies only one cursor, so a request with both
-	// would silently lose page[before].
-	if after != "" && before != "" {
-		return nil, errBothCursors
+	after, before, err := cursorsFromQuery(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	paginator := paginator.New(&mergedConf)
@@ -107,6 +105,53 @@ func NewPaginatorWithConfig(ctx *fiber.Ctx, config *paginator.Config) (*paginato
 	paginator.SetLimit(size)
 
 	return paginator, nil
+}
+
+// cursorsFromQuery returns the page[after] and page[before] cursors.
+func cursorsFromQuery(ctx *fiber.Ctx) (string, string, error) {
+	after := ctx.Query("page[after]")
+	before := ctx.Query("page[before]")
+
+	// The paginator applies only one cursor, so a request with both
+	// would silently lose page[before].
+	if after != "" && before != "" {
+		return "", "", errBothCursors
+	}
+
+	if cursorHoldsNUL(after) || cursorHoldsNUL(before) {
+		return "", "", errInvalidCursor
+	}
+
+	return after, before, nil
+}
+
+// cursorHoldsNUL reports whether a cursor decodes to a string value
+// with a NUL character. The cursor is base64 of a JSON array, so the
+// checks on the raw query never see its values, and PostgreSQL refuses
+// a NUL in the id condition the paginator builds from it. A cursor that
+// doesn't decode is left to the paginator, which refuses it as well.
+func cursorHoldsNUL(cursor string) bool {
+	if cursor == "" {
+		return false
+	}
+
+	raw, err := base64.StdEncoding.DecodeString(cursor)
+	if err != nil {
+		return false
+	}
+
+	var values []any
+	if json.Unmarshal(raw, &values) != nil {
+		return false
+	}
+
+	for _, value := range values {
+		if s, ok := value.(string); ok && strings.ContainsRune(s, 0) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func pageSizeFromQuery(ctx *fiber.Ctx) (int, error) {

@@ -28,6 +28,8 @@ func QueryErrorDetail(err error) string {
 		return errPageSizeOutOfRange.Error()
 	case errors.Is(err, errBothCursors):
 		return errBothCursors.Error()
+	case errors.Is(err, errInvalidCursor):
+		return errInvalidCursor.Error()
 	default:
 		log.Printf("unexpected query parameter error: %s", err)
 
