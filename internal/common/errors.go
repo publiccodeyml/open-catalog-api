@@ -2,10 +2,14 @@ package common
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/valyala/fasthttp"
 )
 
 var (
@@ -13,6 +17,78 @@ var (
 	ErrInvalidDateTime = errors.New("invalid date time format (RFC 3339 needed)")
 	ErrKeyLen          = errors.New("PASETO_KEY must be 32 bytes long once base64-decoded")
 )
+
+// MalformedRequestDetail is the detail of the 400 sent for a request the
+// HTTP server could not parse.
+const MalformedRequestDetail = "the request could not be parsed"
+
+// requestParseError hides the text of a parse error and keeps the error
+// itself, so Fiber still maps oversized headers or bodies to their own
+// status.
+type requestParseError struct {
+	err error
+}
+
+func (e requestParseError) Error() string { return MalformedRequestDetail }
+
+func (e requestParseError) Unwrap() error { return e.err }
+
+// HideRequestParseErrors keeps the text of request parse errors out of the
+// response and the log. fasthttp quotes the raw request in it, and behind a
+// proxy that is the request as the proxy forwarded it, with the headers it
+// added.
+func HideRequestParseErrors(server *fasthttp.Server) {
+	// Most errors stop quoting the request, but not all of them: a request
+	// line without a second space still quotes the whole header block.
+	server.SecureErrorLogMessage = true
+
+	handle := server.ErrorHandler
+
+	server.ErrorHandler = func(ctx *fasthttp.RequestCtx, err error) {
+		// Fiber tells timeouts apart by the text of the error, and answers
+		// them with a fixed message.
+		if !strings.Contains(err.Error(), "timeout") {
+			log.Printf("unparsable request from %s: %s", ctx.RemoteAddr(), withoutQuotes(err.Error()))
+
+			err = requestParseError{err: err}
+		}
+
+		handle(ctx, err)
+	}
+}
+
+// withoutQuotes replaces the quoted strings fasthttp puts in its errors with
+// their length, as they hold bytes of the request, credentials included.
+func withoutQuotes(text string) string {
+	var out strings.Builder
+
+	for {
+		start := strings.IndexByte(text, '"')
+		if start < 0 {
+			break
+		}
+
+		quoted, err := strconv.QuotedPrefix(text[start:])
+		if err != nil {
+			// An unterminated quote: drop everything after it.
+			out.WriteString(text[:start])
+			out.WriteString("[redacted]")
+
+			return out.String()
+		}
+
+		unquoted, _ := strconv.Unquote(quoted)
+
+		out.WriteString(text[:start])
+		fmt.Fprintf(&out, "[%d bytes]", len(unquoted))
+
+		text = text[start+len(quoted):]
+	}
+
+	out.WriteString(text)
+
+	return out.String()
+}
 
 func InternalServerError(title string) ProblemJSONError {
 	return Error(fiber.StatusInternalServerError, title, fiber.ErrInternalServerError.Message)
