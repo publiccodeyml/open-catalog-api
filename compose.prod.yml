@@ -15,7 +15,9 @@ services:
       ENVIRONMENT: production
       PASETO_KEY: "${PASETO_KEY:-}"
       MAX_REQUESTS: "${MAX_REQUESTS:-0}"
-      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+      # A reverse proxy on the host reaches the API through the gateway
+      # of the network below, never from 127.0.0.1.
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-172.16.80.0/24}"
 
   db:
     # Same image as docker-compose.yml
@@ -31,6 +33,15 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
+
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed, so TRUSTED_PROXIES can use it. If it is taken on the
+        # host, change it here and in TRUSTED_PROXIES.
+        - subnet: 172.16.80.0/24
+          gateway: 172.16.80.1
 
 volumes:
   pgdata:

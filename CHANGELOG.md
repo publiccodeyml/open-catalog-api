@@ -31,7 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scan of the published container image for Alpine package
   vulnerabilities.
 - `compose.prod.yml` and `.env.example` to run the published image with
-  PostgreSQL through Docker Compose.
+  PostgreSQL through Docker Compose. Its network has a fixed subnet,
+  `172.16.80.0/24`, which `TRUSTED_PROXIES` trusts by default, so the
+  rate limit counts the clients behind a reverse proxy on the host.
 - A `stable` container image tag, moved by every release that is not a
   prerelease.
 - `entityType`, `entityId`, `type` and `actor` filters on `GET /v1/events`.
