@@ -133,6 +133,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   publisher holding such a repeat must drop it in the same PATCH.
 - `docker compose up` starts the API only once PostgreSQL accepts
   connections, instead of letting it crash on startup.
+- An analysis `PATCH` with a lone surrogate escape such as `\ud800` or
+  invalid UTF-8 in a string gets `422` on both databases. PostgreSQL
+  failed with `500` while SQLite stored it.
 - The OpenAPI JSON Patch schema now lists the `move` and `copy`
   operations, which the API already accepted.
 - The OpenAPI spec now documents the `url` filter on
