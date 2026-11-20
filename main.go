@@ -181,11 +181,15 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 
 	// Use Fiber Rate API Limiter
 	if !common.EnvironmentConfig.IsTest() && common.EnvironmentConfig.MaxRequests != 0 {
+		// Fiber's ProxyHeader takes the first X-Forwarded-For entry, which
+		// the client writes itself behind a proxy that appends to it.
+		clientIP := common.NewClientIP(common.EnvironmentConfig.TrustedProxies)
+
 		app.Use(limiter.New(limiter.Config{
 			Max:               common.EnvironmentConfig.MaxRequests,
 			LimiterMiddleware: limiter.SlidingWindow{},
 			KeyGenerator: func(ctx *fiber.Ctx) string {
-				return rateLimitKey(ctx.IP())
+				return rateLimitKey(clientIP.Of(ctx))
 			},
 			LimitReached: func(*fiber.Ctx) error {
 				return fiber.ErrTooManyRequests
@@ -248,16 +252,6 @@ func appConfig() fiber.Config {
 		// Fiber doesn't set DisallowUnknownFields by default
 		// (https://github.com/gofiber/fiber/issues/2601)
 		JSONDecoder: jsondecoder.UnmarshalDisallowUnknownFields,
-
-		// With the check on and no trusted proxy configured, Fiber ignores
-		// X-Forwarded-For and c.IP() is the peer of the connection, so a
-		// client can't pick the address it is rate limited by.
-		ProxyHeader:             fiber.HeaderXForwardedFor,
-		EnableTrustedProxyCheck: true,
-		TrustedProxies:          common.EnvironmentConfig.TrustedProxies,
-		// Without validation c.IP() is the whole header value, so a client
-		// behind a trusted proxy could still change it on every request.
-		EnableIPValidation: true,
 	}
 }
 

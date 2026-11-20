@@ -106,9 +106,11 @@ You can configure the API with environment variables:
   and the API refuses to start on an entry that is not an IP address or
   a CIDR, such as a hostname.
   The `X-Forwarded-For` header is trusted only on requests coming from
-  these addresses, and its first entry is the client the rate limit
-  counts. Leave it empty when the API is exposed directly: the header
-  is then ignored and the client is the peer of the connection.
+  these addresses. The rate limit reads it from the right and counts
+  the first address that is not one of these proxies, so entries a
+  client adds on its own are skipped. Leave it empty when the API is
+  exposed directly: the header is then ignored and the client is the
+  peer of the connection.
   Default: empty.
 
 * `WEBHOOK_DEBOUNCE_MS` (optional): delay in milliseconds before a

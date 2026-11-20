@@ -438,12 +438,16 @@ func TestRateLimiterBuckets(t *testing.T) {
 		assert.Equal(t, statusRateLimited, requestFrom(t, paddedApp, "198.51.100.1"))
 	})
 
-	t.Run("the first entry of the forwarded chain identifies the client", func(t *testing.T) {
-		for range maxRequests {
-			assert.Equal(t, statusOK, requestFrom(t, proxiedApp, "198.51.100.3, 10.0.0.7"))
+	t.Run("a forged leftmost entry stays in the real client's bucket", func(t *testing.T) {
+		// A proxy appending to X-Forwarded-For keeps what the client sent
+		// and adds the address it saw at the end.
+		codes := make([]int, 0, maxRequests+1)
+		for i := range maxRequests + 1 {
+			codes = append(codes, requestFrom(t, proxiedApp, fmt.Sprintf("203.0.113.%d, 198.51.100.3", i)))
 		}
 
-		assert.Equal(t, statusRateLimited, requestFrom(t, proxiedApp, "198.51.100.3"))
+		assert.Equal(t, []int{statusOK, statusOK, statusOK, statusRateLimited}, codes)
+		assert.Equal(t, statusOK, requestFrom(t, proxiedApp, "203.0.113.1"))
 	})
 
 	t.Run("an IPv6 client keeps a single bucket", func(t *testing.T) {
