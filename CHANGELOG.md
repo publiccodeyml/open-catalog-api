@@ -374,6 +374,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Request bodies are now streamed and read only after authentication,
   and a body over 4 MiB gets `413` whether or not it declares its
   length.
+- A request the server could not parse got a `400` quoting up to
+  400 bytes of it, so behind a proxy an anonymous client read back the
+  headers the proxy added. The detail is now a fixed message, and the
+  log gets the error without the request.
 
 ## [1.4.0] - 2026-08-19
 

@@ -104,3 +104,17 @@ func TestCustomErrorHandler_UnknownError(t *testing.T) {
 	assert.Equal(t, fiber.ErrInternalServerError.Message, body.Detail)
 	assert.Equal(t, fiber.StatusInternalServerError, body.Status)
 }
+
+func TestWithoutQuotes(t *testing.T) {
+	t.Parallel()
+
+	for input, want := range map[string]string{
+		"buffer size=12":                           "buffer size=12",
+		`invalid header value "a\x01b": size=3`:    "invalid header value [3 bytes]: size=3",
+		`method "G@T" in "G@T / HTTP/1.1\r\nA: b"`: "method [3 bytes] in [20 bytes]",
+		`contents: "GET / HTTP/1.1"..."X: y"`:      "contents: [14 bytes]...[4 bytes]",
+		`contents: "Authorization: v2.local`:       "contents: [redacted]",
+	} {
+		assert.Equal(t, want, withoutQuotes(input), input)
+	}
+}

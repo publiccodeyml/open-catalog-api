@@ -172,6 +172,7 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 	stopEvents := startEventWorker(models.EventChan, debouncer)
 
 	app := fiber.New(appConfig())
+	common.HideRequestParseErrors(app.Server())
 
 	// Automatically recover panics in handlers
 	app.Use(recovermw.New())
