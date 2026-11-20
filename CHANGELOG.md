@@ -137,6 +137,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   connections, instead of letting it crash on startup.
 - A `page[after]` or `page[before]` cursor whose id holds a NUL
   character gets `422` on every list. PostgreSQL failed with `500`.
+- A JSON Patch body that repeats a member name, such as `op` twice, and
+  carries a NUL character now gets `422`. It used to skip the NUL check
+  and fail with `500` on PostgreSQL.
 - An analysis `PATCH` with a lone surrogate escape such as `\ud800` or
   invalid UTF-8 in a string gets `422` on both databases. PostgreSQL
   failed with `500` while SQLite stored it.
