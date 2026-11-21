@@ -39,6 +39,10 @@ spec:
       serviceAccountName: {{ include "open-catalog-api.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if ge (int .Values.shutdownDelaySeconds) (int .Values.terminationGracePeriodSeconds) }}
+      {{- fail "shutdownDelaySeconds must be lower than terminationGracePeriodSeconds" }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ int .Values.terminationGracePeriodSeconds }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
@@ -77,6 +81,12 @@ spec:
             httpGet:
               path: /readyz
               port: http
+          {{- if gt (int .Values.shutdownDelaySeconds) 0 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", {{ int .Values.shutdownDelaySeconds | quote }}]
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           {{- if .Values.extraVolumeMounts }}

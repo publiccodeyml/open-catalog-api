@@ -111,6 +111,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- Rollouts and scale downs of the Helm chart no longer refuse requests.
+  The API closed its listener on SIGTERM while the Service and ingress
+  still routed new connections to the pod. A `preStop` hook now waits
+  `shutdownDelaySeconds` (default `5`) first, within the new
+  `terminationGracePeriodSeconds` value (default `30`).
 - On PostgreSQL, a running API keeps reading a table after another
   instance adds a column to it, as a newer release does at startup
   during a rolling update. Prepared statements kept the old columns and
