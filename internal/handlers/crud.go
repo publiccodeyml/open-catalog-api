@@ -87,7 +87,7 @@ func paginate[T any](ctx *fiber.Ctx, stmt *gorm.DB, opts listOptions) ([]T, pagi
 // listJSON writes the list envelope every collection endpoint returns:
 // {"data": [...], "links": {...}}.
 func listJSON[T any](ctx *fiber.Ctx, items []T, cursor paginator.Cursor) error {
-	return ctx.JSON(fiber.Map{"data": &items, "links": general.NewPaginationLinks(ctx.Queries(), cursor)})
+	return ctx.JSON(fiber.Map{"data": &items, "links": general.NewPaginationLinks(ctx, cursor)})
 }
 
 // list is paginate followed by listJSON, for the handlers that have

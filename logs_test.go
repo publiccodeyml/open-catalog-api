@@ -84,6 +84,25 @@ func TestLogsEndpoints(t *testing.T) {
 			},
 		},
 		{
+			description: "GET with repeated from and page[size] links the first values",
+			query:       "GET /v1/logs?from=2010-03-01T09:56:23Z&from=2100-01-01T00:00:00Z&page[size]=1&page[size]=50",
+
+			expectedCode:        200,
+			expectedContentType: "application/json",
+			validateFunc: func(t *testing.T, response map[string]any) {
+				data := assertListResponse(t, response)
+
+				assert.Equal(t, 1, len(data))
+
+				links := response["links"].(map[string]any)
+				next := links["next"].(string)
+				assert.Contains(t, next, "from=2010-03-01T09%3A56%3A23Z")
+				assert.Contains(t, next, "page%5Bsize%5D=1")
+				assert.NotContains(t, next, "2100")
+				assert.NotContains(t, next, "page%5Bsize%5D=50")
+			},
+		},
+		{
 			description:         "GET with invalid format for page[size] query param",
 			query:               "GET /v1/logs?page[size]=NOT_AN_INT",
 			expectedCode:        422,

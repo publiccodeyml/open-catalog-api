@@ -215,6 +215,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exact match, and filters share the search limit: at most half the
   connections run a search or a filter at once, and one over that
   answers `503`.
+- A list request that repeats a query key, like `?search=a&search=b`,
+  gets `prev` and `next` links with the first value. The page used the
+  first value but the links carried the last one, so following them
+  paged through a different list.
 
 - Publisher PATCH responses include stored timestamps and the default group flag
   for newly added code hosting entries.
