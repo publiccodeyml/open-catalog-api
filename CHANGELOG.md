@@ -98,6 +98,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST` and `PATCH` requests with a Content-Type that is not JSON, such
   as XML or form bodies, are refused with `415`. They used to be decoded
   without the unknown field check.
+- `POST` and `PATCH` requests without a Content-Type get `415` too. They
+  used to get `400` saying their JSON was malformed, while analysis
+  `PATCH` decoded them.
 
 ### Removed
 

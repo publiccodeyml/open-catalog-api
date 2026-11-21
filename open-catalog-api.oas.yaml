@@ -2840,8 +2840,8 @@ components:
             $ref: '#/components/schemas/Error'
     UnsupportedMediaType:
       description: >
-        Unsupported Media Type: the Content-Type is not one of the JSON
-        media types the operation accepts, or the body has a
+        Unsupported Media Type: the Content-Type is missing or not one of
+        the JSON media types the operation accepts, or the body has a
         Content-Encoding other than `identity`. Request bodies must not
         be compressed.
       headers:

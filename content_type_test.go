@@ -63,9 +63,9 @@ func TestWriteEndpointsRejectNonJSONBodies(t *testing.T) {
 			headers: map[string][]string{
 				"Authorization": {goodToken},
 			},
-			expectedCode:        400,
+			expectedCode:        415,
 			expectedContentType: "application/problem+json",
-			expectedBody:        `{"title":"can't create Log","detail":"invalid or malformed JSON","status":400}`,
+			expectedBody:        logProblem,
 		},
 		{
 			description: "POST log with a JSON Content-Type and parameters",
@@ -102,6 +102,28 @@ func TestWriteEndpointsRejectNonJSONBodies(t *testing.T) {
 			expectedCode:        415,
 			expectedContentType: "application/problem+json",
 			expectedBody:        `{"title":"can't update Publisher","detail":"Content-Type must be a JSON media type","status":415}`,
+		},
+		{
+			description: "PATCH publisher without a Content-Type",
+			query:       "PATCH /v1/publishers/" + rootPublisherID,
+			body:        `{"description": "no header"}`,
+			headers: map[string][]string{
+				"Authorization": {goodToken},
+			},
+			expectedCode:        415,
+			expectedContentType: "application/problem+json",
+			expectedBody:        `{"title":"can't update Publisher","detail":"Content-Type must be a JSON media type","status":415}`,
+		},
+		{
+			description: "PATCH software analysis without a Content-Type",
+			query:       "PATCH /v1/software/" + rootSoftwareID + "/analysis",
+			body:        `{"badges": {"v": 1}}`,
+			headers: map[string][]string{
+				"Authorization": {goodToken},
+			},
+			expectedCode:        415,
+			expectedContentType: "application/problem+json",
+			expectedBody:        `{"title":"can't update Software analysis","detail":"Content-Type must be a JSON media type","status":415}`,
 		},
 		{
 			description: "PATCH software analysis with an XML body",
