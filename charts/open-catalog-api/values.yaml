@@ -85,6 +85,17 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+# -- Seconds a terminating pod keeps serving before the API gets SIGTERM.
+# Kubernetes removes the pod from the Service endpoints while it sends
+# SIGTERM. It takes kube-proxy and ingress controllers a few seconds to
+# stop routing to it. The API closes its listener on SIGTERM, so without
+# this delay rollouts and scale downs refuse some requests. 0 disables it.
+shutdownDelaySeconds: 5
+
+# -- Seconds Kubernetes waits for a terminating pod, shutdownDelaySeconds
+# included, before killing it. Must be greater than shutdownDelaySeconds.
+terminationGracePeriodSeconds: 30
+
 nodeSelector: {}
 
 tolerations: []

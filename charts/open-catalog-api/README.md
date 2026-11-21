@@ -61,6 +61,8 @@ Kubernetes: `>=1.23.0-0`
 | serviceMonitor.jobLabel | string | `nil` | Defaults to the name of the Kubernetes service (details [here](https://prometheus-operator.dev/docs/operator/api/#monitoring.coreos.com/v1.ServiceMonitor)). |
 | serviceMonitor.scrapeTimeout | string | `nil` | Timeout after which the scrape is ended (uses Prometheus default if unspecified, details [here](https://prometheus-operator.dev/docs/operator/api/#monitoring.coreos.com/v1.Endpoint)). |
 | serviceMonitor.targetLabels | list | `[]` |  |
+| shutdownDelaySeconds | int | `5` | Seconds a terminating pod keeps serving before the API gets SIGTERM. Kubernetes removes the pod from the Service endpoints while it sends SIGTERM. It takes kube-proxy and ingress controllers a few seconds to stop routing to it. The API closes its listener on SIGTERM, so without this delay rollouts and scale downs refuse some requests. 0 disables it. |
+| terminationGracePeriodSeconds | int | `30` | Seconds Kubernetes waits for a terminating pod, shutdownDelaySeconds included, before killing it. Must be greater than shutdownDelaySeconds. |
 | tolerations | list | `[]` |  |
 | useExistingSecret | string | `nil` | Name of existing Kubernetes secret containing keys 'databaseDSN' and 'pasetoKey'. If not provided, a secret will be generated using values from 'databaseDSN' and 'pasetoKey'. Pods read the secret at startup, so restart them after changing an existing secret. |
 
