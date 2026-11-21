@@ -66,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Helm chart runs the API as UID/GID 10001 with the security defaults
   required by the restricted Pod Security Standard, and with a read only
-  root filesystem.
+  root filesystem. Its `helm test` pod uses the same security contexts.
 - Requests must finish sending within 30 seconds. Idle keep-alive
   connections close after 120 seconds.
 - Responses must be read within 5 minutes, so a client that stops
