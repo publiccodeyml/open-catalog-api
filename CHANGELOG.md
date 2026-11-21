@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   PostgreSQL through Docker Compose. Its network has a fixed subnet,
   `172.16.80.0/24`, which `TRUSTED_PROXIES` trusts by default, so the
   rate limit counts the clients behind a reverse proxy on the host.
+  The API container runs with a read only root filesystem.
 - A `stable` container image tag, moved by every release that is not a
   prerelease.
 - `entityType`, `entityId`, `type` and `actor` filters on `GET /v1/events`.
@@ -64,8 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Event creation times are indexed to speed up retention purges and date filters.
 
 - The Helm chart runs the API as UID/GID 10001 with the security defaults
-  required by the restricted Pod Security Standard. SQLite storage must
-  be writable by that user.
+  required by the restricted Pod Security Standard, and with a read only
+  root filesystem.
 - Requests must finish sending within 30 seconds. Idle keep-alive
   connections close after 120 seconds.
 - Responses must be read within 5 minutes, so a client that stops
