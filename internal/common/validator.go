@@ -220,15 +220,12 @@ func ValidateStruct(validateStruct any) []ValidationError {
 	return validationErrors
 }
 
-// CheckJSONContentType answers 415 when the request names a Content-Type
-// that is not JSON. BodyParser would otherwise decode XML and form bodies,
-// which skip the unknown field check and are not part of the API. A missing
-// Content-Type passes: the decoder rejects it as before.
+// CheckJSONContentType answers 415 when the request has no Content-Type or
+// names one that is not JSON. BodyParser would otherwise decode XML and form
+// bodies, which skip the unknown field check and are not part of the API,
+// and refuse a body without a Content-Type as malformed JSON.
 func CheckJSONContentType(ctx *fiber.Ctx, errorMessage string) error {
 	contentType := ctx.Get(fiber.HeaderContentType)
-	if contentType == "" {
-		return nil
-	}
 
 	mediaType, _, err := mime.ParseMediaType(contentType)
 	if err == nil && (mediaType == fiber.MIMEApplicationJSON ||
