@@ -7,9 +7,13 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
   containers:
     - name: wget
       image: busybox
-      command: ['wget']
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      command: ['wget', '--spider']
       args: ['{{ include "open-catalog-api.fullname" . }}:{{ .Values.service.port }}/readyz']
   restartPolicy: Never
