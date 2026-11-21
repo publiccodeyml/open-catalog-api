@@ -1040,7 +1040,8 @@ paths:
         '503':
           description: >
             Too many searches are running. At most half the database
-            connections of a replica serve `search` at once.
+            connections of a replica serve `search` and `filter` at
+            once.
           headers:
             Retry-After:
               description: Seconds to wait before searching again.

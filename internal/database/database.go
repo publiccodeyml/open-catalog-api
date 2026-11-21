@@ -157,11 +157,21 @@ func migrateSchema(database *gorm.DB, dialect Dialect) error {
 			return fmt.Errorf("can't create catalog analysis GIN index: %w", err)
 		}
 
+		sql = "CREATE INDEX IF NOT EXISTS " + LogFilterIndex + " ON logs USING HASH (message)"
+		if err := database.Exec(sql).Error; err != nil {
+			return fmt.Errorf("can't create %s: %w", LogFilterIndex, err)
+		}
+
 		createLogSearchIndex(database)
 	}
 
 	return nil
 }
+
+// LogFilterIndex serves ?filter on the log list, which matches message
+// exactly. Messages have no length limit and a B-tree entry can't hold
+// more than about 2.7 KB, so the index is a hash of the message.
+const LogFilterIndex = "idx_logs_message_hash"
 
 // LogSearchIndex is the trigram index serving ?search on the log list,
 // which matches LOWER(message) LIKE '%term%'. A B-tree can't serve a

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -294,6 +295,48 @@ func TestMigrationCreatesLogSearchIndex(t *testing.T) {
 
 	require.NoError(t, migrated.Raw("SELECT COUNT(*) FROM pg_stats WHERE tablename = ?", LogSearchIndex).Scan(&stats).Error)
 	assert.Positive(t, stats)
+}
+
+func TestMigrationCreatesLogFilterIndex(t *testing.T) {
+	connection := testConnection(t)
+
+	dialect, err := DialectFromDSN(connection)
+	require.NoError(t, err)
+
+	if dialect == SQLite {
+		t.Skip("the hash index is PostgreSQL only")
+	}
+
+	database := openDatabase(t, connection)
+
+	require.True(t, database.Migrator().HasIndex(&models.Log{}, LogFilterIndex))
+	require.NoError(t, database.Migrator().DropIndex(&models.Log{}, LogFilterIndex))
+
+	// A B-tree on message would refuse this one.
+	long := models.Log{ID: "log-long-message", Message: strings.Repeat("x", 10000)}
+	require.NoError(t, database.Create(&long).Error)
+
+	migrated := openDatabase(t, connection)
+
+	assert.True(t, migrated.Migrator().HasIndex(&models.Log{}, LogFilterIndex))
+
+	var found models.Log
+
+	require.NoError(t, migrated.First(&found, "message = ?", long.Message).Error)
+	assert.Equal(t, long.ID, found.ID)
+
+	// A few rows never make the planner pick an index, so turn sequential
+	// scans off to see that the list query can use this one.
+	var plan []string
+
+	require.NoError(t, migrated.Transaction(func(tran *gorm.DB) error {
+		if err := tran.Exec("SET LOCAL enable_seqscan = off").Error; err != nil {
+			return err
+		}
+
+		return tran.Raw("EXPLAIN SELECT * FROM logs WHERE message = ? AND deleted_at IS NULL", long.Message).Scan(&plan).Error
+	}))
+	assert.Contains(t, strings.Join(plan, "\n"), LogFilterIndex)
 }
 
 func TestNewDatabaseConnectionPool(t *testing.T) {

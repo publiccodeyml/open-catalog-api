@@ -209,6 +209,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   extension. Searches the index can't narrow, like a term with fewer
   than three letters, still read every log, so at most half the
   connections run a search at once and a search over that answers `503`.
+- On PostgreSQL, `GET /v1/logs?filter=` read every log, so a stream of
+  anonymous filters held every database connection and other requests
+  waited for seconds. A hash index on the log message now serves the
+  exact match, and filters share the search limit: at most half the
+  connections run a search or a filter at once, and one over that
+  answers `503`.
 
 - Publisher PATCH responses include stored timestamps and the default group flag
   for newly added code hosting entries.

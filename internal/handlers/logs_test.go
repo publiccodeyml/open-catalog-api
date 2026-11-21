@@ -65,10 +65,18 @@ func TestLogSearchesLeaveConnectionsToOtherRequests(t *testing.T) {
 	status, _ = get("")
 	assert.Equal(t, fiber.StatusOK, status, "a list without ?search doesn't take a slot")
 
-	status, _ = get("?filter=zq1")
-	assert.Equal(t, fiber.StatusOK, status)
+	status, retryAfter = get("?filter=zq1")
+	assert.Equal(t, fiber.StatusServiceUnavailable, status, "an exact filter takes a slot too")
+	assert.Equal(t, "1", retryAfter)
+
+	status, _ = get("?filter=")
+	assert.Equal(t, fiber.StatusOK, status, "an empty filter matches everything and doesn't take a slot")
 
 	<-handler.searches
+
+	status, _ = get("?filter=zq1")
+	assert.Equal(t, fiber.StatusOK, status)
+	assert.Len(t, handler.searches, 1, "a finished filter gives its slot back")
 
 	status, _ = get("?search=zq1")
 	assert.Equal(t, fiber.StatusOK, status)
