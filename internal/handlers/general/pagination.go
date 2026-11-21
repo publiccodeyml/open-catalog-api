@@ -38,8 +38,18 @@ type PaginationLinks struct {
 	next *string
 }
 
-func NewPaginationLinks(queries map[string]string, cursor paginator.Cursor) PaginationLinks {
-	base := maps.Clone(queries)
+// NewPaginationLinks builds the prev and next links from the request
+// query. A repeated key keeps its first value because ctx.Query, which
+// reads every filter and page[size], returns that one. Following a link
+// then pages through the same list.
+func NewPaginationLinks(ctx *fiber.Ctx, cursor paginator.Cursor) PaginationLinks {
+	base := map[string]string{}
+	for key, value := range ctx.Request().URI().QueryArgs().All() {
+		if _, seen := base[string(key)]; !seen {
+			base[string(key)] = string(value)
+		}
+	}
+
 	delete(base, "page[after]")
 	delete(base, "page[before]")
 

@@ -50,7 +50,7 @@ func TestPaginationLinksPreserveQueryNames(t *testing.T) {
 		return ctx.JSON(fiber.Map{
 			"all":     ctx.QueryBool("all", false),
 			"queries": ctx.Queries(),
-			"links":   NewPaginationLinks(ctx.Queries(), paginator.Cursor{Before: &before, After: &after}),
+			"links":   NewPaginationLinks(ctx, paginator.Cursor{Before: &before, After: &after}),
 		})
 	})
 	type response struct {
@@ -91,4 +91,19 @@ func TestPaginationLinksPreserveQueryNames(t *testing.T) {
 	}
 	assert.Equal(t, "old-after", original.Queries["page[after]"])
 	assert.Equal(t, "old-before", original.Queries["page[before]"])
+}
+
+func TestPaginationLinksKeepFirstValueOfRepeatedKey(t *testing.T) {
+	app, ctx := newTestCtx()
+	defer app.ReleaseCtx(ctx)
+
+	ctx.Request().URI().SetQueryString("search=a&page[size]=1&search=zzz&page[size]=50&page[after]=old&page[after]=older")
+
+	after := "next"
+	links := NewPaginationLinks(ctx, paginator.Cursor{After: &after})
+
+	require.NotNil(t, links.next)
+	assert.Equal(t, "?page%5Bafter%5D=next&page%5Bsize%5D=1&search=a", *links.next)
+	assert.Equal(t, "a", ctx.Query("search"))
+	assert.Equal(t, "1", ctx.Query("page[size]"))
 }
