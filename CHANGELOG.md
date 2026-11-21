@@ -114,6 +114,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- Requests refused by the rate limiter are counted in
+  `http_requests_total` with `status_code="429"` under their route,
+  such as `/v1/software/:id`, and `/metrics` no longer counts against
+  the scraper's rate limit. The limiter ran before the metrics
+  middleware, so refused requests never showed up and a small
+  `MAX_REQUESTS` could refuse the scrape. Other requests refused before
+  they reach their route, such as a 401 on `/v1/software/:id/webhooks`,
+  are now counted under the route as well.
 - Rollouts and scale downs of the Helm chart no longer refuse requests.
   The API closed its listener on SIGTERM while the Service and ingress
   still routed new connections to the pod. A `preStop` hook now waits

@@ -179,6 +179,12 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 
 	app.Use(newHealthcheck(readiness))
 
+	// The metrics go before the rate limiter, so requests it refuses are
+	// counted and a scrape does not use up the scraper's budget.
+	prometheus := newMetricsMiddleware()
+	prometheus.RegisterAt(app, "/metrics")
+	useMetrics(app, prometheus)
+
 	// Use Fiber Rate API Limiter
 	if !common.EnvironmentConfig.IsTest() && common.EnvironmentConfig.MaxRequests != 0 {
 		// Fiber's ProxyHeader takes the first X-Forwarded-For entry, which
@@ -202,10 +208,6 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 
 		common.EnvironmentConfig.PasetoKey = middleware.NewRandomPasetoKey()
 	}
-
-	prometheus := newMetricsMiddleware()
-	prometheus.RegisterAt(app, "/metrics")
-	app.Use(prometheus.Middleware)
 
 	app.Use(common.RefuseNULInURL)
 	app.Use(common.RefuseInvalidUTF8InURL)

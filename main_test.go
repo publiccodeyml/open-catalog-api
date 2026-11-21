@@ -504,6 +504,102 @@ func TestRateLimiterBuckets(t *testing.T) {
 	})
 }
 
+func TestRateLimitedRequestsInMetrics(t *testing.T) {
+	const maxRequests = 2
+
+	savedConfig := common.EnvironmentConfig
+	t.Cleanup(func() { common.EnvironmentConfig = savedConfig })
+
+	t.Setenv("ENVIRONMENT", "production")
+	t.Setenv("MAX_REQUESTS", strconv.Itoa(maxRequests))
+	t.Setenv("EVENT_RETENTION_DAYS", "0")
+
+	rateLimitedApp, _, _, _ := Setup()
+
+	codes := make([]int, 0, maxRequests+3)
+	for range maxRequests + 3 {
+		codes = append(codes, requestFrom(t, rateLimitedApp, "198.51.100.9"))
+	}
+
+	require.Equal(t, []int{204, 204, 429, 429, 429}, codes)
+
+	// A refused request on a route with a parameter counts under the
+	// route pattern, not under its path.
+	for range 3 {
+		req, err := newTestRequest("GET", "/v1/software/not-there", nil)
+		require.NoError(t, err)
+
+		req.Header.Set(fiber.HeaderXForwardedFor, "198.51.100.9")
+
+		res, err := rateLimitedApp.Test(req, -1)
+		require.NoError(t, err)
+
+		body, err := io.ReadAll(res.Body)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+
+		require.Equal(t, 429, res.StatusCode)
+		assert.JSONEq(t,
+			`{"title":"Too Many Requests","detail":"Too Many Requests","status":429}`,
+			string(body),
+		)
+	}
+
+	// The scrape comes from the client that has used up its budget.
+	for range 2 {
+		req, err := newTestRequest("GET", "/metrics", nil)
+		require.NoError(t, err)
+
+		req.Header.Set(fiber.HeaderXForwardedFor, "198.51.100.9")
+
+		res, err := rateLimitedApp.Test(req, -1)
+		require.NoError(t, err)
+
+		body, err := io.ReadAll(res.Body)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+
+		require.Equal(t, 200, res.StatusCode)
+		assert.Contains(t, string(body),
+			`http_requests_total{method="GET",path="/v1/status",service="open-catalog-api",status_code="429"} 3`+"\n")
+		assert.Contains(t, string(body),
+			`http_requests_total{method="GET",path="/v1/status",service="open-catalog-api",status_code="204"} 2`+"\n")
+		assert.Contains(t, string(body),
+			`http_requests_total{method="GET",path="/v1/software/:id",service="open-catalog-api",status_code="429"} 3`+"\n")
+		assert.NotContains(t, string(body), "/v1/software/not-there")
+	}
+}
+
+func TestRoutePatternsMatchEveryRoute(t *testing.T) {
+	patterns := &routePatterns{app: app}
+
+	for _, route := range app.GetRoutes(true) {
+		segments := strings.Split(route.Path, "/")
+		for i, segment := range segments {
+			if strings.HasPrefix(segment, ":") {
+				segments[i] = "x"
+			}
+		}
+
+		requestPath := strings.Join(segments, "/")
+
+		pattern, ok := patterns.match(route.Method, requestPath)
+		if assert.True(t, ok, "%s %s", route.Method, requestPath) {
+			assert.Equal(t, route.Path, pattern, "%s %s", route.Method, requestPath)
+		}
+
+		pattern, ok = patterns.match(route.Method, requestPath+"/")
+		if assert.True(t, ok, "%s %s/", route.Method, requestPath) {
+			assert.Equal(t, route.Path, pattern, "%s %s/", route.Method, requestPath)
+		}
+	}
+
+	for _, requestPath := range []string{"/v1/software/x/y/z", "/v1/Software", "/v1/software//webhooks", "/v2/software"} {
+		_, ok := patterns.match("GET", requestPath)
+		assert.False(t, ok, requestPath)
+	}
+}
+
 func TestRateLimitKey(t *testing.T) {
 	tests := []struct {
 		ip   string
