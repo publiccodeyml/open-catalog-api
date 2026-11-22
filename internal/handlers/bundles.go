@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"errors"
+	"slices"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/utils"
@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-var errSoftwareNotFound = errors.New("one or more softwareIds do not exist")
+const errSoftwareNotFound = "one or more softwareIds do not exist"
 
 const (
 	bundleEntityName    = "Bundle"
@@ -54,21 +54,22 @@ func (b *Bundle) PostBundle(ctx *fiber.Ctx) error {
 		return err //nolint:wrapcheck
 	}
 
-	software, err := findSoftwareByIDs(b.db, request.SoftwareIDs)
-	if err != nil {
-		return softwareLookupError(errMsg, err)
-	}
-
 	bundle := &models.Bundle{
 		ID:          utils.UUIDv4(),
 		Name:        request.Name,
 		Description: request.Description,
 		Active:      request.Active,
-		Software:    software,
 	}
 
 	// Omit("Software.*") links the existing rows without upserting them.
 	if err := models.Transaction(writeDB(ctx, b.db), func(tran *gorm.DB) error {
+		software, err := lockBundleSoftware(tran, request.SoftwareIDs, errMsg)
+		if err != nil {
+			return err
+		}
+
+		bundle.Software = software
+
 		return tran.Omit("Software.*").Create(bundle).Error
 	}); err != nil {
 		return writeError(err, errMsg)
@@ -115,9 +116,9 @@ func updateBundle(ctx *fiber.Ctx, tran *gorm.DB, bundle models.Bundle) (*models.
 		return nil, err
 	}
 
-	software, err := findSoftwareByIDs(tran, updatedBundle.SoftwareIDs)
+	software, err := lockBundleSoftware(tran, updatedBundle.SoftwareIDs, errMsg)
 	if err != nil {
-		return nil, softwareLookupError(errMsg, err)
+		return nil, err
 	}
 
 	updatedBundle.Software = nil
@@ -163,27 +164,31 @@ func preloadSoftwareIDs(gormdb *gorm.DB) *gorm.DB {
 	})
 }
 
-// findSoftwareByIDs resolves ids to their software rows, with only the
-// id loaded since the bundle links them without writing them. Request
-// validation rejects duplicate ids, so a short result means a missing id.
-func findSoftwareByIDs(gormdb *gorm.DB, ids []string) ([]models.Software, error) {
-	var software []models.Software
+// lockBundleSoftware locks the software with the given ids, see
+// lockParent, and returns them with only the id set, since the bundle
+// links them without writing them. DeleteSoftware locks its row first
+// too, so the bundle write either sees the software gone, a 422, or
+// commits before the delete removes its join rows. The ids are locked
+// one by one in sorted order, so two bundle writes sharing software
+// take the locks in the same order and never wait for each other in a
+// cycle. Request validation rejects duplicate ids.
+func lockBundleSoftware(tran *gorm.DB, ids []string, title string) ([]models.Software, error) {
+	sorted := slices.Sorted(slices.Values(ids))
+	software := make([]models.Software, 0, len(sorted))
 
-	if err := gormdb.Select("id").Where("id IN ?", ids).Find(&software).Error; err != nil {
-		return nil, err
-	}
+	for _, softwareID := range sorted {
+		result := tran.Model(new(models.Software)).Where("id = ?", softwareID).
+			UpdateColumn("updated_at", gorm.Expr("updated_at"))
+		if result.Error != nil {
+			return nil, result.Error
+		}
 
-	if len(software) != len(ids) {
-		return nil, errSoftwareNotFound
+		if result.RowsAffected == 0 {
+			return nil, common.Error(fiber.StatusUnprocessableEntity, title, errSoftwareNotFound)
+		}
+
+		software = append(software, models.Software{ID: softwareID})
 	}
 
 	return software, nil
-}
-
-func softwareLookupError(errMsg string, err error) error {
-	if errors.Is(err, errSoftwareNotFound) {
-		return common.Error(fiber.StatusUnprocessableEntity, errMsg, err.Error())
-	}
-
-	return common.InternalServerError(errMsg)
 }

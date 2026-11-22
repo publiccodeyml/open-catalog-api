@@ -231,6 +231,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leave behind a log or webhook created on the same resource at the same
   time. It kept the id of the deleted resource and stayed listed. Now the
   create answers `404` or its log or webhook goes with the resource.
+- `POST /v1/bundles` and `PATCH /v1/bundles/{id}` no longer answer `500`
+  on PostgreSQL, or link a software that no longer exists on SQLite, when
+  `DELETE /v1/software/{id}` removes one of their `softwareIds` at the
+  same time. Now the bundle write answers `422` or its link goes with the
+  software.
 - `TRUSTED_PROXIES` ignores spaces around its entries, and the API
   refuses to start on an entry that is not an IP address or a CIDR. A
   padded entry, a hostname or a bad CIDR never matched the proxy, so
