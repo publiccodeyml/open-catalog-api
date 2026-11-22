@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI checks for the Helm chart with `helm lint` and `kubeconform`, and for
   GitHub Actions workflows with `actionlint`.
 - CI checks for the Dockerfiles with `hadolint`, and a weekly `trivy`
-  scan of the published container image for Alpine package
+  scan of the `main` and `stable` container images for Alpine package
   vulnerabilities.
 - `compose.prod.yml` and `.env.example` to run the published image with
   PostgreSQL through Docker Compose. Its network has a fixed subnet,
