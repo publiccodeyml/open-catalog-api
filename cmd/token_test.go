@@ -11,6 +11,7 @@ import (
 
 	"github.com/o1egl/paseto"
 	"github.com/publiccodeyml/open-catalog-api/internal/common"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -170,7 +171,65 @@ func TestTokenCreateRejectsInvalidKeys(t *testing.T) {
 	}
 }
 
+func TestTokenRefusesUnknownSubcommandsAndArguments(t *testing.T) {
+	tests := []struct {
+		name        string
+		args        []string
+		expectedErr string
+	}{
+		{
+			name:        "mistyped subcommand",
+			args:        []string{"token", "creat"},
+			expectedErr: `unknown command "creat" for "open-catalog-api token"`,
+		},
+		{
+			name:        "positional argument to create",
+			args:        []string{"token", "create", "mysubject"},
+			expectedErr: `unknown command "mysubject" for "open-catalog-api token create"`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			stdout, stderr, err := runCommandForTest(t, newRootCmdForTest(), test.args...)
+
+			require.EqualError(t, err, test.expectedErr)
+			assert.Empty(t, stdout)
+			assert.Contains(t, stderr, test.expectedErr)
+			assert.NotContains(t, stderr, "token:")
+		})
+	}
+}
+
+func TestTokenWithoutSubcommandPrintsHelp(t *testing.T) {
+	stdout, stderr, err := runCommandForTest(t, newRootCmdForTest(), "token")
+
+	require.NoError(t, err)
+	assert.Contains(t, stdout, "Available Commands:")
+	assert.Contains(t, stdout, "create")
+	assert.Empty(t, stderr)
+}
+
+// newRootCmdForTest mirrors the root command of main.go, where cobra already
+// refuses unknown subcommands.
+func newRootCmdForTest() *cobra.Command {
+	root := &cobra.Command{
+		Use:          "open-catalog-api",
+		SilenceUsage: true,
+		RunE:         func(*cobra.Command, []string) error { return nil },
+	}
+	root.AddCommand(NewTokenCmd())
+
+	return root
+}
+
 func runTokenCreateForTest(t *testing.T, args ...string) (string, string, error) {
+	t.Helper()
+
+	return runCommandForTest(t, newTokenCreateCmd(), args...)
+}
+
+func runCommandForTest(t *testing.T, command *cobra.Command, args ...string) (string, string, error) {
 	t.Helper()
 
 	oldStdout, oldStderr := os.Stdout, os.Stderr
@@ -184,7 +243,6 @@ func runTokenCreateForTest(t *testing.T, args ...string) (string, string, error)
 		os.Stdout, os.Stderr = oldStdout, oldStderr
 	}()
 
-	command := newTokenCreateCmd()
 	command.SetArgs(args)
 
 	err = command.Execute()
