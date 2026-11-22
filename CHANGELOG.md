@@ -114,6 +114,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- `createdAt` and `updatedAt` in a POST or PATCH response are the
+  stored microseconds, the same values a later GET returns, instead of
+  the nanoseconds of the server clock.
 - Release binaries and images are built with Go 1.27.4 instead of
   1.27.0, which carried known vulnerabilities in `net/http`, HTTP/2,
   `crypto/tls`, `crypto/x509` and `mime/multipart`. The `govulncheck`

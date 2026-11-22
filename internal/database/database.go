@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -211,6 +212,15 @@ func createLogSearchIndex(database *gorm.DB) {
 	}
 }
 
+// now is the clock GORM stamps createdAt and updatedAt with. A
+// PostgreSQL timestamptz keeps microseconds and the driver drops the
+// rest, while the handlers answer a write with the struct GORM stamped:
+// at full precision the response would carry a time no later read
+// returns.
+func now() time.Time {
+	return time.Now().Truncate(time.Microsecond)
+}
+
 func openDatabaseConnection(connection string, dialect Dialect) (*gorm.DB, error) {
 	var (
 		database *gorm.DB
@@ -221,7 +231,7 @@ func openDatabaseConnection(connection string, dialect Dialect) (*gorm.DB, error
 	case SQLite:
 		log.Println("using SQLite database")
 
-		database, err = gorm.Open(sqlite.Open(connection), &gorm.Config{})
+		database, err = gorm.Open(sqlite.Open(connection), &gorm.Config{NowFunc: now})
 	case Postgres:
 		log.Println("using Postgres database")
 
@@ -233,7 +243,8 @@ func openDatabaseConnection(connection string, dialect Dialect) (*gorm.DB, error
 		}
 
 		database, err = gorm.Open(dialector, &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Silent),
+			Logger:  logger.Default.LogMode(logger.Silent),
+			NowFunc: now,
 		})
 	default:
 		return nil, ErrUnknownDialect
