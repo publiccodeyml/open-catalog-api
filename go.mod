@@ -2,6 +2,8 @@ module github.com/publiccodeyml/open-catalog-api
 
 go 1.27.0
 
+toolchain go1.27.4
+
 require (
 	github.com/PuerkitoBio/purell v1.2.2
 	github.com/ansrivas/fiberprometheus/v2 v2.18.0

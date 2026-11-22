@@ -114,6 +114,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- Release binaries and images are built with Go 1.27.4 instead of
+  1.27.0, which carried known vulnerabilities in `net/http`, HTTP/2,
+  `crypto/tls`, `crypto/x509` and `mime/multipart`. The `govulncheck`
+  step in CI now scans with the same Go version, so a toolchain with
+  known vulnerabilities fails the build.
 - `token` followed by an unknown subcommand, such as `token creat`, now
   fails with `unknown command` and exit status 1 instead of printing the
   help on stdout and exiting 0. `token create` refuses positional
