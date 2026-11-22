@@ -21,8 +21,15 @@ var (
 
 func NewTokenCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "token",
-		Short: "Manage PASETO tokens",
+		Use:          "token",
+		Short:        "Manage PASETO tokens",
+		SilenceUsage: true,
+		// cobra refuses unknown subcommands only on the root command, so a
+		// mistyped one here would print the help and exit 0.
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return cmd.Help()
+		},
 	}
 
 	cmd.AddCommand(newTokenCreateCmd())
@@ -35,6 +42,7 @@ func newTokenCreateCmd() *cobra.Command {
 		Use:          "create",
 		Short:        "Create a PASETO v2 token",
 		SilenceUsage: true,
+		Args:         cobra.NoArgs,
 		RunE:         runTokenCreate,
 	}
 

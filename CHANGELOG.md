@@ -114,6 +114,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- `token` followed by an unknown subcommand, such as `token creat`, now
+  fails with `unknown command` and exit status 1 instead of printing the
+  help on stdout and exiting 0. `token create` refuses positional
+  arguments instead of ignoring them, so `token create mysubject` no
+  longer creates a token without a subject.
 - Requests refused by the rate limiter are counted in
   `http_requests_total` with `status_code="429"` under their route,
   such as `/v1/software/:id`, and `/metrics` no longer counts against
