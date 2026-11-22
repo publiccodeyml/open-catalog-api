@@ -10,7 +10,6 @@ description:
     apiDocumentation: "https://publiccodeyml.github.io/open-catalog-api/"
     features:
       - RESTful API Design
-      - Can use either SQLite or PostgreSQL
       - Optional rate limiting to manage the number of requests per minute.
       - Containerization support
       - Helm chart available
