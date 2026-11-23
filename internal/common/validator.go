@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/url"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -169,8 +170,8 @@ func newRequestValidator() *validator.Validate {
 		return strings.SplitN(fld.Tag.Get("json"), ",", tagPosition)[0]
 	})
 
-	_ = validate.RegisterValidation("url", urlWithoutSpaces("url"))
-	_ = validate.RegisterValidation("http_url", urlWithoutSpaces("http_url"))
+	_ = validate.RegisterValidationCtx("url", urlWithoutSpaces("url"))
+	_ = validate.RegisterValidationCtx("http_url", urlWithoutSpaces("http_url"))
 	_ = validate.RegisterValidation("code_hosting_url", validateCodeHostingURL)
 	_ = validate.RegisterValidation(normalizedMaxTag, validateNormalizedMax)
 	_ = validate.RegisterValidation("webhook_url", validateWebhookURL)
@@ -180,9 +181,20 @@ func newRequestValidator() *validator.Validate {
 }
 
 func ValidateStruct(validateStruct any) []ValidationError {
+	return validateStructCtx(context.Background(), validateStruct)
+}
+
+// ValidatePatchedStruct is ValidateStruct for an entity a PATCH produced.
+// The URLs in stored are the ones the entity held before the patch: they
+// are not refused for a percent encoded invisible character.
+func ValidatePatchedStruct(validateStruct any, stored []string) []ValidationError {
+	return validateStructCtx(context.WithValue(context.Background(), storedURLsKey{}, stored), validateStruct)
+}
+
+func validateStructCtx(ctx context.Context, validateStruct any) []ValidationError {
 	var validationErrors []ValidationError
 
-	if err := requestValidator().Struct(validateStruct); err != nil {
+	if err := requestValidator().StructCtx(ctx, validateStruct); err != nil {
 		ve, ok := errors.AsType[validator.ValidationErrors](err)
 		if !ok {
 			return nil
@@ -269,17 +281,58 @@ func ValidateRequestEntity(ctx *fiber.Ctx, request any, errorMessage string) err
 }
 
 // urlWithoutSpaces runs the validator's own URL rule and also refuses
-// whitespace. The rule accepts a trailing or inner space that normalization
-// then stores as %20, a URL that matches no other row and no real page.
-func urlWithoutSpaces(tag string) validator.Func {
-	return func(fl validator.FieldLevel) bool {
+// whitespace and invisible characters. The rule accepts a trailing or inner
+// space, a zero width space or a soft hyphen that normalization then stores
+// percent encoded, a URL that matches no other row and no real page. The
+// same characters percent encoded are refused too, except %20: a project
+// name with spaces is part of real repository URLs, such as on Azure DevOps.
+func urlWithoutSpaces(tag string) validator.FuncCtx {
+	return func(ctx context.Context, fl validator.FieldLevel) bool {
 		value := fl.Field().String()
-		if strings.ContainsFunc(value, unicode.IsSpace) {
+		if hasInvisibleRune(value) {
+			return false
+		}
+
+		if hasInvalidEncodedCharacters(value) && !isStoredURL(ctx, value) {
 			return false
 		}
 
 		return hostValidator.Var(value, tag) == nil
 	}
+}
+
+// hasInvisibleRune reports whitespace, control and format (Cf) characters
+// such as U+200B, U+00AD, U+FEFF or U+200E.
+func hasInvisibleRune(value string) bool {
+	return strings.ContainsFunc(value, isInvisibleRune)
+}
+
+// hasInvalidEncodedCharacters reports malformed percent escapes or an invisible
+// character other than a plain space in the percent decoded value.
+func hasInvalidEncodedCharacters(value string) bool {
+	decoded, err := url.PathUnescape(value)
+	if err != nil {
+		return true
+	}
+
+	return strings.ContainsFunc(decoded, func(r rune) bool {
+		return r != ' ' && isInvisibleRune(r)
+	})
+}
+
+func isInvisibleRune(r rune) bool {
+	return unicode.IsSpace(r) || unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
+}
+
+type storedURLsKey struct{}
+
+// isStoredURL reports a URL the entity already held before the PATCH being
+// validated. Releases before the encoded character check stored such URLs,
+// and a patch that leaves them alone must still apply.
+func isStoredURL(ctx context.Context, value string) bool {
+	stored, _ := ctx.Value(storedURLsKey{}).([]string)
+
+	return slices.Contains(stored, value)
 }
 
 // validateCodeHostingURL rejects publisher CodeHosting URLs that point at

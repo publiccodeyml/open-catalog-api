@@ -185,10 +185,12 @@ func validateCodeHostingURLs(urls []string, title string) error {
 // with publisher read after the lock.
 func updatePublisher(ctx *fiber.Ctx, tran *gorm.DB, publisher models.Publisher) (*models.Publisher, error) {
 	updatedPublisher, err := applyPatch(ctx, &publisher, patchOptions[models.Publisher]{
-		title:    "can't update Publisher",
-		request:  new(common.PublisherPatch),
-		restore:  restorePublisher,
-		validate: validatePatchedPublisher,
+		title:   "can't update Publisher",
+		request: new(common.PublisherPatch),
+		restore: restorePublisher,
+		validate: func(updated models.Publisher, title string) error {
+			return validatePatchedPublisher(updated, publisher, title)
+		},
 	})
 	if err != nil {
 		return nil, err

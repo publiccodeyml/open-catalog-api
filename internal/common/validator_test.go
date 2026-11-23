@@ -189,3 +189,79 @@ func TestValidateStructSharesOneValidator(t *testing.T) {
 
 	assert.Same(t, requestValidator(), requestValidator())
 }
+
+// A URL is refused when it contains whitespace or an invisible character,
+// as sent or percent encoded, and still accepted with an encoded space or
+// other encoded characters.
+func TestURLRefusesInvisibleCharacters(t *testing.T) {
+	tests := []struct {
+		name  string
+		url   string
+		valid bool
+	}{
+		{"plain", "https://example.org/repo", true},
+		{"encoded letter", "https://example.org/caff%C3%A8", true},
+		{"encoded slash", "https://example.org/a%2Fb", true},
+		{"encoded plus", "https://example.org/a%2Bb", true},
+		{"encoded space", "https://example.org/My%20Project/_git/repo", true},
+		{"encoded space in query", "https://example.org/repo?q=a%20b", true},
+
+		{"trailing space", "https://example.org/repo ", false},
+		{"zero width space", "https://example.org/repo\u200b", false},
+		{"zero width space in path", "https://example.org/re\u200bpo", false},
+		{"soft hyphen", "https://example.org/repo\u00ad", false},
+		{"byte order mark", "https://example.org/repo\ufeff", false},
+		{"word joiner", "https://example.org/repo\u2060", false},
+		{"left to right mark", "https://example.org/repo\u200e", false},
+		{"encoded zero width space", "https://example.org/repo%E2%80%8B", false},
+		{"encoded lowercase soft hyphen", "https://example.org/repo%c2%ad", false},
+		{"encoded tab", "https://example.org/repo%09", false},
+		{"encoded control", "https://example.org/repo%01", false},
+		{"incomplete escape after invisible path", "https://example.org/repo%E2%80%8B?q=%", false},
+		{"invalid escape before invisible query", "https://example.org/repo?q=%GG%E2%80%8B", false},
+		{"incomplete escape after invisible query", "https://example.org/repo?q=%E2%80%8B%2", false},
+		{"malformed query escape", "https://example.org/repo?q=%", false},
+		{"encoded percent", "https://example.org/repo?q=%25", true},
+		{"encoded no-break space", "https://example.org/repo%C2%A0", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, tag := range []string{"url", "http_url"} {
+				var errs []ValidationError
+
+				switch tag {
+				case "url":
+					errs = ValidateStruct(struct {
+						URL string `validate:"url"`
+					}{URL: tt.url})
+				default:
+					errs = ValidateStruct(struct {
+						URL string `validate:"http_url"`
+					}{URL: tt.url})
+				}
+
+				if tt.valid {
+					assert.Empty(t, errs, "%s: expected %q to validate", tag, tt.url)
+				} else {
+					assert.NotEmpty(t, errs, "%s: expected %q to fail", tag, tt.url)
+				}
+			}
+		})
+	}
+}
+
+// A PATCH keeps the URLs the entity already held, even with an encoded
+// invisible character, and refuses a new one.
+func TestValidatePatchedStructKeepsStoredURLs(t *testing.T) {
+	type entity struct {
+		URL string `validate:"http_url"`
+	}
+
+	stored := "https://example.org/repo%E2%80%8B"
+
+	assert.NotEmpty(t, ValidateStruct(entity{URL: stored}))
+	assert.Empty(t, ValidatePatchedStruct(entity{URL: stored}, []string{stored}))
+	assert.NotEmpty(t, ValidatePatchedStruct(entity{URL: "https://example.org/new%E2%80%8B"}, []string{stored}))
+	assert.NotEmpty(t, ValidatePatchedStruct(entity{URL: "https://example.org/repo\u200b"}, []string{"https://example.org/repo\u200b"}))
+}

@@ -9,7 +9,8 @@ import (
 // validatePatchedSoftware applies the same field rules used by a merge patch
 // to the complete entity produced by an RFC 6902 patch. JSON Patch operates on
 // the response model directly, so it otherwise bypasses the request DTO.
-func validatePatchedSoftware(software models.Software, title string) error {
+// The URLs current already holds are validated as stored by older releases.
+func validatePatchedSoftware(software, current models.Software, title string) error {
 	if err := refuseNullActive(software.Active, title); err != nil {
 		return err
 	}
@@ -27,14 +28,19 @@ func validatePatchedSoftware(software models.Software, title string) error {
 		Vitality:      software.Vitality,
 	}
 
-	if err := validatePatchedEntity(request, title); err != nil {
+	stored := []string{current.URL.URL}
+	for _, alias := range current.Aliases {
+		stored = append(stored, alias.URL)
+	}
+
+	if err := validatePatchedURLs(request, stored, title); err != nil {
 		return err
 	}
 
 	return validateAliasURLs(common.NormalizeURL(software.URL.URL), aliases, title)
 }
 
-func validatePatchedPublisher(publisher models.Publisher, title string) error {
+func validatePatchedPublisher(publisher, current models.Publisher, title string) error {
 	if err := refuseNullActive(publisher.Active, title); err != nil {
 		return err
 	}
@@ -58,14 +64,19 @@ func validatePatchedPublisher(publisher models.Publisher, title string) error {
 		AlternativeID: publisher.AlternativeID,
 	}
 
-	if err := validatePatchedEntity(request, title); err != nil {
+	stored := make([]string, 0, len(current.CodeHosting))
+	for _, codeHost := range current.CodeHosting {
+		stored = append(stored, codeHost.URL)
+	}
+
+	if err := validatePatchedURLs(request, stored, title); err != nil {
 		return err
 	}
 
 	return validateCodeHostingURLs(urls, title)
 }
 
-func validatePatchedCatalog(catalog models.Catalog, title string) error {
+func validatePatchedCatalog(catalog, current models.Catalog, title string) error {
 	if err := refuseNullActive(catalog.Active, title); err != nil {
 		return err
 	}
@@ -94,7 +105,12 @@ func validatePatchedCatalog(catalog models.Catalog, title string) error {
 		request.Sources = &sources
 	}
 
-	return validatePatchedEntity(request, title)
+	stored := make([]string, 0, len(current.Sources))
+	for _, source := range current.Sources {
+		stored = append(stored, source.URL)
+	}
+
+	return validatePatchedURLs(request, stored, title)
 }
 
 func validatePatchedLog(log models.Log, title string) error {
@@ -175,6 +191,18 @@ func refuseNullActive(active *bool, title string) error {
 
 func validatePatchedEntity(request any, title string) error {
 	validationErrors := common.ValidateStruct(request)
+	if len(validationErrors) == 0 {
+		return nil
+	}
+
+	return common.ErrorWithValidationErrors(fiber.StatusUnprocessableEntity, title, validationErrors)
+}
+
+// validatePatchedURLs is validatePatchedEntity for an entity holding URLs.
+// The ones in stored were saved before the encoded invisible character
+// check and are not refused for it.
+func validatePatchedURLs(request any, stored []string, title string) error {
+	validationErrors := common.ValidatePatchedStruct(request, stored)
 	if len(validationErrors) == 0 {
 		return nil
 	}

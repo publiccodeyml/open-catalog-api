@@ -208,10 +208,12 @@ func updateCatalog(ctx *fiber.Ctx, tran *gorm.DB, catalog models.Catalog) (*mode
 	const errMsg = "can't update Catalog"
 
 	updatedCatalog, err := applyPatch(ctx, &catalog, patchOptions[models.Catalog]{
-		title:    errMsg,
-		request:  new(common.CatalogPatch),
-		restore:  restoreCatalog,
-		validate: validatePatchedCatalog,
+		title:   errMsg,
+		request: new(common.CatalogPatch),
+		restore: restoreCatalog,
+		validate: func(updated models.Catalog, title string) error {
+			return validatePatchedCatalog(updated, catalog, title)
+		},
 	})
 	if err != nil {
 		return nil, err
