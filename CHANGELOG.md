@@ -186,6 +186,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docker compose up` passes `PASETO_KEY` from `.env` to the API, so
   the development setup can accept writes. The README says how to get a
   key and a token for it.
+- A `DATABASE_DSN` the API doesn't recognize, such as one with an upper
+  case scheme or quotes around it, no longer ends up in the startup
+  panic with its password.
 - A `page[after]` or `page[before]` cursor whose id holds a NUL
   character gets `422` on every list. PostgreSQL failed with `500`.
 - A JSON Patch body that repeats a member name, such as `op` twice, and
