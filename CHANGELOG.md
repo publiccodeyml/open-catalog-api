@@ -114,6 +114,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- An analysis `PATCH` with a namespace holding `V` or another case of
+  `v` but no `v` is refused with `422` like a namespace without `v`.
+  It used to be stored without the version readers look up.
 - `createdAt` and `updatedAt` in a POST or PATCH response are the
   stored microseconds, the same values a later GET returns, instead of
   the nanoseconds of the server clock.
