@@ -90,7 +90,7 @@ func (p *Log) PostLog(ctx *fiber.Ctx) error {
 	log := models.Log{ID: utils.UUIDv4(), Message: logReq.Message}
 
 	if err := p.db.Create(&log).Error; err != nil {
-		return common.InternalServerError(errMsg)
+		return common.InternalServerError(errMsg, err)
 	}
 
 	return ctx.JSON(&log)
@@ -131,7 +131,7 @@ func (p *Log) DeleteLog(ctx *fiber.Ctx) error {
 	result := p.db.Delete(&log, "id = ?", ctx.Params("id"))
 
 	if result.Error != nil {
-		return common.InternalServerError("can't delete Log")
+		return common.InternalServerError("can't delete Log", result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -209,11 +209,7 @@ func (p *Log) getEntityLogs(ctx *fiber.Ctx, entity models.Model, entityName stri
 			return common.Error(fiber.StatusNotFound, errMsg, entityName+" was not found")
 		}
 
-		return common.Error(
-			fiber.StatusInternalServerError,
-			errMsg,
-			fiber.ErrInternalServerError.Message,
-		)
+		return common.InternalServerError(errMsg, err)
 	}
 
 	stmt := p.db.
@@ -239,11 +235,7 @@ func (p *Log) postEntityLog(ctx *fiber.Ctx, entity models.Model, entityName stri
 			return common.Error(fiber.StatusNotFound, errMsg, entityName+" was not found")
 		}
 
-		return common.Error(
-			fiber.StatusInternalServerError,
-			"can't get "+entityName,
-			fiber.ErrInternalServerError.Message,
-		)
+		return common.InternalServerError("can't get "+entityName, err)
 	}
 
 	if err := common.ValidateRequestEntity(ctx, logReq, errMsg); err != nil {

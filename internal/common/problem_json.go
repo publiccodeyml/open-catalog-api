@@ -10,6 +10,9 @@ type ProblemJSONError struct {
 	Detail           string            `json:"detail,omitempty"`
 	Status           int               `json:"status"`
 	ValidationErrors []ValidationError `json:"validationErrors,omitempty"`
+
+	// cause is the failure behind a 500, for the log only.
+	cause error
 }
 
 func (pj ProblemJSONError) Error() string {

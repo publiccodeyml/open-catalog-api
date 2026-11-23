@@ -300,7 +300,13 @@ func newHealthcheck(readiness *database.ReadinessCheck) fiber.Handler {
 			ctx, cancel := context.WithTimeout(c.UserContext(), readinessTimeout)
 			defer cancel()
 
-			return readiness.Check(ctx) == nil
+			if err := readiness.Check(ctx); err != nil {
+				log.Printf("not ready, the database does not answer: %s", err)
+
+				return false
+			}
+
+			return true
 		},
 	})
 }

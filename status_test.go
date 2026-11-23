@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"io"
+	"log"
+	"os"
 	"testing"
 	"time"
 
@@ -101,6 +104,7 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 
 	healthApp.Use(newHealthcheck(readiness))
 	healthApp.Get("/v1/status", handlers.NewStatus(unavailableDB).GetStatus)
+	healthApp.Get("/v1/software", handlers.NewSoftware(unavailableDB).GetAllSoftware)
 	t.Cleanup(func() { require.NoError(t, healthApp.Shutdown()) })
 
 	tests := []struct {
@@ -108,6 +112,9 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 		expectedCode        int
 		expectedBody        string
 		expectedContentType string
+		// expectedLog is the line the API logs, the reason the client
+		// is not told.
+		expectedLog string
 	}{
 		{
 			path:                "/livez",
@@ -120,17 +127,32 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 			expectedCode:        503,
 			expectedBody:        "Service Unavailable",
 			expectedContentType: "text/plain; charset=utf-8",
+			expectedLog:         "not ready, the database does not answer: database not ready: sql: database is closed",
 		},
 		{
 			path:                "/v1/status",
 			expectedCode:        500,
 			expectedBody:        `{"title":"can't connect to database","detail":"Internal Server Error","status":500}`,
 			expectedContentType: "application/problem+json",
+			expectedLog:         "500 on GET /v1/status: can't connect to database: sql: database is closed",
+		},
+		{
+			path:                "/v1/software",
+			expectedCode:        500,
+			expectedBody:        `{"title":"can't get Software","detail":"Internal Server Error","status":500}`,
+			expectedContentType: "application/problem+json",
+			expectedLog:         "500 on GET /v1/software: can't get Software: sql: database is closed",
 		},
 	}
 
 	for _, test := range tests {
+		// Not parallel: each case reads the log it writes.
 		t.Run(test.path, func(t *testing.T) {
+			var logged bytes.Buffer
+
+			log.SetOutput(&logged)
+			t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
 			req, err := newTestRequest("GET", test.path, nil)
 			require.NoError(t, err)
 
@@ -142,13 +164,22 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 			assert.Equal(t, test.expectedCode, res.StatusCode)
 			body, err := io.ReadAll(res.Body)
 			require.NoError(t, err)
-			if test.path == "/v1/status" {
+			switch test.path {
+			case "/v1/status":
 				assert.JSONEq(t, test.expectedBody, string(body))
 				assert.Equal(t, "no-cache", res.Header.Get("Cache-Control"))
-			} else {
+			case "/v1/software":
+				assert.JSONEq(t, test.expectedBody, string(body))
+			default:
 				assert.Equal(t, test.expectedBody, string(body))
 			}
 			assert.Equal(t, test.expectedContentType, res.Header.Get("Content-Type"))
+
+			if test.expectedLog == "" {
+				assert.Empty(t, logged.String())
+			} else {
+				assert.Contains(t, logged.String(), test.expectedLog+"\n")
+			}
 		})
 	}
 }

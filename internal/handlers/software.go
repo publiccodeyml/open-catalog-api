@@ -52,7 +52,7 @@ func (p *Software) GetSoftware(ctx *fiber.Ctx) error {
 			return common.Error(fiber.StatusNotFound, errMsg, "Software was not found")
 		}
 
-		return common.InternalServerError(errMsg)
+		return common.InternalServerError(errMsg, err)
 	}
 
 	return ctx.JSON(&software)
@@ -117,7 +117,7 @@ func lockSoftware(tran *gorm.DB, id, title string) (*models.Software, error) {
 			return nil, common.Error(fiber.StatusNotFound, title, "Software was not found")
 		}
 
-		return nil, common.InternalServerError(title)
+		return nil, common.InternalServerError(title, err)
 	}
 
 	return &software, nil
