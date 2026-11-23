@@ -147,6 +147,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MAX_REQUESTS` could refuse the scrape. Other requests refused before
   they reach their route, such as a 401 on `/v1/software/:id/webhooks`,
   are now counted under the route as well.
+- Upgrading a Helm install with a large `logs` table no longer restarts
+  the new pods in a loop. The API migrates the schema before it listens,
+  and building the new `logs` search index outlasted the 30 seconds the
+  liveness probe allowed, so each restart began the build again. A
+  startup probe now gives a new pod `startupTimeoutSeconds` (default
+  `600`) to start listening.
 - Rollouts and scale downs of the Helm chart no longer refuse requests.
   The API closed its listener on SIGTERM while the Service and ingress
   still routed new connections to the pod. A `preStop` hook now waits

@@ -73,6 +73,14 @@ spec:
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+          {{- if gt (int .Values.startupTimeoutSeconds) 0 }}
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+            failureThreshold: {{ div (add (int .Values.startupTimeoutSeconds) 4) 5 }}
+          {{- end }}
           livenessProbe:
             httpGet:
               path: /livez
