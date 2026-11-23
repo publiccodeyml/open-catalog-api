@@ -35,6 +35,12 @@ import (
 // would find nothing new to delete.
 const eventPurgeInterval = 24 * time.Hour
 
+// shutdownTimeout bounds the wait for open connections on SIGTERM. A client
+// that stops reading a response would otherwise hold shutdown until
+// WriteTimeout, past the 10 seconds Docker and the 30 seconds Kubernetes
+// grant before SIGKILL, and the pending webhooks would never be delivered.
+const shutdownTimeout = 5 * time.Second
+
 // requestBodyLimit is the longest request body the API reads.
 const requestBodyLimit = fiber.DefaultBodyLimit
 
@@ -55,7 +61,9 @@ https://github.com/publiccodeyml/open-catalog-api#configuration`,
 
 			defer signal.Stop(sigCh)
 
-			err := serveUntilShutdown(app, func() error { return app.Listen(":3000") }, sigCh, stopBackground)
+			err := serveUntilShutdown(
+				app, func() error { return app.Listen(":3000") }, sigCh, shutdownTimeout, stopBackground,
+			)
 			if err != nil {
 				return fmt.Errorf("listen: %w", err)
 			}
@@ -71,8 +79,11 @@ https://github.com/publiccodeyml/open-catalog-api#configuration`,
 	}
 }
 
-// serveUntilShutdown waits for active handlers before stopping event delivery.
-func serveUntilShutdown(app *fiber.App, listen func() error, signals <-chan os.Signal, stopBackground func()) error {
+// serveUntilShutdown waits up to timeout for active connections before
+// stopping event delivery, which runs whether or not they finished.
+func serveUntilShutdown(
+	app *fiber.App, listen func() error, signals <-chan os.Signal, timeout time.Duration, stopBackground func(),
+) error {
 	listenDone := make(chan struct{})
 	shutdownDone := make(chan struct{})
 
@@ -81,7 +92,7 @@ func serveUntilShutdown(app *fiber.App, listen func() error, signals <-chan os.S
 
 		select {
 		case <-signals:
-			if err := app.Shutdown(); err != nil {
+			if err := app.ShutdownWithTimeout(timeout); err != nil {
 				log.Printf("graceful shutdown failed: %s", err)
 			}
 		case <-listenDone:

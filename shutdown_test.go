@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"net"
 	"net/http"
 	"os"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -42,7 +44,7 @@ func TestShutdownDrainsEventsFromActiveRequests(t *testing.T) { //nolint:funlen
 			err := app.Listener(listener)
 			close(listenReturned)
 			return err
-		}, signals, stopEvents)
+		}, signals, time.Minute, stopEvents)
 	}()
 	requestDone := make(chan error, 1)
 	go func() {
@@ -85,7 +87,74 @@ func TestShutdownDrainsEventsFromActiveRequests(t *testing.T) { //nolint:funlen
 func TestListenFailureStopsBackgroundWorker(t *testing.T) {
 	expected := errors.New("listen failed")
 	stopped := false
-	err := serveUntilShutdown(fiber.New(), func() error { return expected }, make(chan os.Signal), func() { stopped = true })
+	err := serveUntilShutdown(fiber.New(), func() error { return expected }, make(chan os.Signal), time.Minute, func() { stopped = true })
 	require.ErrorIs(t, err, expected)
 	require.True(t, stopped)
+}
+
+type shutdownWriteListener struct {
+	net.Listener
+	writing chan struct{}
+}
+
+func (l shutdownWriteListener) Accept() (net.Conn, error) {
+	conn, err := l.Listener.Accept()
+	if err != nil {
+		return nil, err
+	}
+	return &shutdownWriteConn{Conn: conn, writing: l.writing}, nil
+}
+
+type shutdownWriteConn struct {
+	net.Conn
+	writing chan struct{}
+	once    sync.Once
+}
+
+func (c *shutdownWriteConn) Write(p []byte) (int, error) {
+	c.once.Do(func() { close(c.writing) })
+	return c.Conn.Write(p)
+}
+
+func TestShutdownStopsBackgroundWhenClientDoesNotRead(t *testing.T) {
+	app := fiber.New()
+	writing := make(chan struct{})
+	body := bytes.Repeat([]byte("x"), 64<<20)
+	app.Get("/large", func(ctx *fiber.Ctx) error { return ctx.Send(body) })
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+	signals := make(chan os.Signal, 1)
+	backgroundStopped := make(chan struct{})
+	stopped := make(chan error, 1)
+	go func() {
+		stopped <- serveUntilShutdown(app, func() error { return app.Listener(shutdownWriteListener{Listener: listener, writing: writing}) }, signals,
+			200*time.Millisecond, func() { close(backgroundStopped) })
+	}()
+	conn, err := net.Dial("tcp", listener.Addr().String())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	tcpConn, ok := conn.(*net.TCPConn)
+	require.True(t, ok)
+	require.NoError(t, tcpConn.SetReadBuffer(4096))
+	_, err = conn.Write([]byte("GET /large HTTP/1.1\r\nHost: localhost\r\n\r\n"))
+	require.NoError(t, err)
+	// Wait for the response write to the client that never reads it.
+	select {
+	case <-writing:
+	case <-time.After(5 * time.Second):
+		t.Fatal("response write did not start")
+	}
+	signals <- syscall.SIGTERM
+	select {
+	case err := <-stopped:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("shutdown waited for a client that does not read")
+	}
+	select {
+	case <-backgroundStopped:
+	default:
+		t.Fatal("background work was not stopped")
+	}
 }
