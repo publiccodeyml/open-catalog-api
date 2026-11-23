@@ -83,6 +83,34 @@ func TestWithTimestamps(t *testing.T) {
 		assert.ErrorIs(t, err, errAnalysisMissingV)
 	})
 
+	t.Run("v in another case returns error", func(t *testing.T) {
+		input := AnalysisData{
+			"scanner": json.RawMessage(`{"V": 3, "score": 1}`),
+		}
+
+		_, err := WithTimestamps(input, now)
+
+		assert.ErrorIs(t, err, errAnalysisMissingV)
+	})
+
+	t.Run("v in another case next to v is ignored", func(t *testing.T) {
+		input := AnalysisData{
+			"scanner": json.RawMessage(`{"V": "three", "v": 3}`),
+		}
+
+		_, err := WithTimestamps(input, now)
+
+		assert.NoError(t, err)
+	})
+
+	t.Run("last of repeated v wins", func(t *testing.T) {
+		_, err := WithTimestamps(AnalysisData{"scanner": json.RawMessage(`{"v": "one", "v": 1}`)}, now)
+		require.NoError(t, err)
+
+		_, err = WithTimestamps(AnalysisData{"scanner": json.RawMessage(`{"v": 1, "v": "one"}`)}, now)
+		assert.ErrorIs(t, err, errAnalysisInvalidV)
+	})
+
 	t.Run("v not integer returns error", func(t *testing.T) {
 		input := AnalysisData{
 			"scanner": json.RawMessage(`{"v": "one"}`),

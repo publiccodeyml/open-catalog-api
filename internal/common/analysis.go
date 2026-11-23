@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"database/sql/driver"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"math"
@@ -133,9 +135,13 @@ func (a *AnalysisData) Scan(value any) error {
 	return json.Unmarshal(data, a)
 }
 
-// namespaceMeta holds the fields we validate, the rest of the namespace is opaque.
+// namespaceMeta holds the fields we validate, the rest of the namespace is
+// opaque. It is decoded with encoding/json/v2, which matches member names
+// case sensitively: encoding/json would take {"V": 3} as the version and
+// store a namespace without "v". Repeated member names stay allowed, the
+// last one wins as with encoding/json.
 type namespaceMeta struct {
-	V *json.RawMessage `json:"v"`
+	V *jsontext.Value `json:"v"`
 }
 
 // WithTimestamps checks each namespace with checkNamespace,
@@ -259,7 +265,7 @@ func checkNamespace(raw json.RawMessage) error {
 
 	var meta namespaceMeta
 
-	if err := json.Unmarshal(raw, &meta); err != nil {
+	if err := jsonv2.Unmarshal(raw, &meta, jsontext.AllowDuplicateNames(true)); err != nil {
 		return errAnalysisNotObject
 	}
 
