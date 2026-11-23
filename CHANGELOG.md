@@ -114,6 +114,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whole table when the catalog was newer than most rows, as one added
   to a running instance is. Both tables now index `catalog_id` with the
   creation order, so these lists take a few index pages.
+- On SIGTERM the API waits at most 5 seconds for open connections, then
+  delivers the pending webhooks and exits. A client that stopped reading
+  a response used to hold shutdown for up to 5 minutes, until the
+  container was killed and the pending webhooks were lost.
 - Software url and aliases, publisher codeHosting, webhook and catalog
   source URLs holding an invisible character such as a zero width space
   or a soft hyphen are rejected with `422`, as sent or percent encoded.
