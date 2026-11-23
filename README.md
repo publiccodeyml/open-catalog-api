@@ -52,6 +52,18 @@ Docker Compose will bring up the app and PostgreSQL containers.
 Wait until the Docker logs explicitly say the API is up and you can use
 its endpoints at `http://localhost:3000/v1/`.
 
+Without a `PASETO_KEY` the API is read only. To write, create a key and
+a token:
+
+```shell
+docker compose run --rm --no-deps api go run . token create
+```
+
+Put the printed key in a `.env` file as `PASETO_KEY=<key>`, restart
+with `docker compose up` and send the printed token in the
+`Authorization: Bearer <token>` header. Once the key is in `.env`, the
+same command signs more tokens with it.
+
 ## Configuration
 
 You can configure the API with environment variables:
