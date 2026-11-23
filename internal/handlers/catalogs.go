@@ -185,7 +185,7 @@ func lockCatalog(tran *gorm.DB, rawID, title string) (*models.Catalog, error) {
 
 	ids, err := lockRows[models.Catalog](tran, "id = ? OR alternative_id = ?", catalogID, catalogID)
 	if err != nil {
-		return nil, common.InternalServerError(title)
+		return nil, common.InternalServerError(title, err)
 	}
 
 	if len(ids) == 0 {
@@ -195,7 +195,7 @@ func lockCatalog(tran *gorm.DB, rawID, title string) (*models.Catalog, error) {
 	// Read the row the lock took, not whatever the alternativeId matches now.
 	var catalog models.Catalog
 	if err := tran.Preload("Sources").First(&catalog, "id IN ?", ids).Error; err != nil {
-		return nil, common.InternalServerError(title)
+		return nil, common.InternalServerError(title, err)
 	}
 
 	return &catalog, nil
@@ -631,7 +631,7 @@ func resolveCatalogOr404(gormdb *gorm.DB, rawID, title string, preloads ...strin
 			return nil, common.Error(fiber.StatusNotFound, title, "Catalog was not found")
 		}
 
-		return nil, common.InternalServerError(title)
+		return nil, common.InternalServerError(title, err)
 	}
 
 	return catalog, nil

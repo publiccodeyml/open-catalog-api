@@ -1,10 +1,13 @@
 package common
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
+	"os"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
@@ -103,6 +106,77 @@ func TestCustomErrorHandler_UnknownError(t *testing.T) {
 	assert.Equal(t, fiber.ErrInternalServerError.Message, body.Title)
 	assert.Equal(t, fiber.ErrInternalServerError.Message, body.Detail)
 	assert.Equal(t, fiber.StatusInternalServerError, body.Status)
+}
+
+// The client gets a generic body for every server error, so the log line
+// is the only place its cause shows up. Client errors are not logged.
+func TestCustomErrorHandler_LogsServerErrors(t *testing.T) {
+	cause := errors.New(`pq: relation "secret_table" does not exist`)
+
+	for _, test := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{
+			name: "problem with a cause",
+			err:  InternalServerError("can't get Item", cause),
+			want: `500 on GET /fail: can't get Item: pq: relation "secret_table" does not exist` + "\n",
+		},
+		{
+			name: "problem without a cause",
+			err:  Error(fiber.StatusServiceUnavailable, "can't search Items", "too busy"),
+			want: "503 on GET /fail: can't search Items: too busy\n",
+		},
+		{
+			name: "fiber error",
+			err:  fiber.ErrBadGateway,
+			want: "502 on GET /fail: Bad Gateway\n",
+		},
+		{
+			name: "unclassified error",
+			err:  cause,
+			want: `500 on GET /fail: pq: relation "secret_table" does not exist` + "\n",
+		},
+		{
+			name: "client error",
+			err:  Error(fiber.StatusNotFound, "can't get Item", "Item was not found"),
+		},
+		{
+			name: "authentication error",
+			err:  ErrAuthentication,
+		},
+	} {
+		// Not parallel: each case reads the log it writes.
+		t.Run(test.name, func(t *testing.T) {
+			var logged bytes.Buffer
+
+			log.SetOutput(&logged)
+			log.SetFlags(0)
+			t.Cleanup(func() {
+				log.SetOutput(os.Stderr)
+				log.SetFlags(log.LstdFlags)
+			})
+
+			app := newTestApp()
+			app.Get("/fail", func(ctx *fiber.Ctx) error {
+				return test.err
+			})
+
+			req, err := http.NewRequest(http.MethodGet, "/fail", nil)
+			require.NoError(t, err)
+			req.Host = "localhost"
+
+			res, err := app.Test(req, -1)
+			require.NoError(t, err)
+
+			raw, err := io.ReadAll(res.Body)
+			require.NoError(t, err)
+			assert.NotContains(t, string(raw), "secret_table")
+
+			assert.Equal(t, test.want, logged.String())
+		})
+	}
 }
 
 func TestWithoutQuotes(t *testing.T) {

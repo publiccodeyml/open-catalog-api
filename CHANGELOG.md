@@ -464,6 +464,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported, since the event kept a string pointing into the request
   buffer. Any client could make a delete notification name another
   resource with an ID of the same length.
+- A failed database query answered 500 without a log line, so an
+  outage or a broken query left only bare 500s behind. Every response
+  of 500 or more now logs the method, the path and the cause. A failed
+  `/readyz` logs why the database is not ready. Clients still get the
+  generic message.
 
 ## [1.4.0] - 2026-08-19
 

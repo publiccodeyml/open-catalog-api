@@ -90,8 +90,13 @@ func withoutQuotes(text string) string {
 	return out.String()
 }
 
-func InternalServerError(title string) ProblemJSONError {
-	return Error(fiber.StatusInternalServerError, title, fiber.ErrInternalServerError.Message)
+// InternalServerError is the 500 Problem JSON error for a failure of the
+// server. The client gets a generic detail, CustomErrorHandler logs cause.
+func InternalServerError(title string, cause error) ProblemJSONError {
+	problem := Error(fiber.StatusInternalServerError, title, fiber.ErrInternalServerError.Message)
+	problem.cause = cause
+
+	return problem
 }
 
 func Error(status int, title string, detail string) ProblemJSONError {
@@ -130,8 +135,6 @@ func CustomErrorHandler(ctx *fiber.Ctx, err error) error {
 			// Nothing classified this error, so it is a failure of the
 			// server, and its text can carry the schema or the failing
 			// statement: it goes to the log, the client gets a generic 500.
-			log.Printf("unhandled error on %s %s: %s", ctx.Method(), ctx.Path(), typed)
-
 			problemJSON = &ProblemJSONError{
 				Status: fiber.StatusInternalServerError,
 				Title:  fiber.ErrInternalServerError.Message,
@@ -140,7 +143,28 @@ func CustomErrorHandler(ctx *fiber.Ctx, err error) error {
 		}
 	}
 
+	// The client never sees why the server failed, so the log has to say.
+	if problemJSON.Status >= fiber.StatusInternalServerError {
+		log.Printf("%d on %s %s: %s", problemJSON.Status, ctx.Method(), ctx.Path(), serverErrorCause(err))
+	}
+
 	ctx.Status(problemJSON.Status)
 
 	return ctx.JSON(problemJSON, "application/problem+json")
+}
+
+// serverErrorCause is what the log says about a server error: the cause a
+// Problem JSON error carries, or its own title and detail when it has none.
+func serverErrorCause(err error) string {
+	//nolint:errorlint
+	problem, ok := err.(ProblemJSONError)
+	if !ok {
+		return err.Error()
+	}
+
+	if problem.cause != nil {
+		return problem.Title + ": " + problem.cause.Error()
+	}
+
+	return problem.Title + ": " + problem.Detail
 }

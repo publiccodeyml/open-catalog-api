@@ -78,7 +78,7 @@ func paginate[T any](ctx *fiber.Ctx, stmt *gorm.DB, opts listOptions) ([]T, pagi
 	}
 
 	if result.Error != nil {
-		return nil, paginator.Cursor{}, common.InternalServerError(opts.title)
+		return nil, paginator.Cursor{}, common.InternalServerError(opts.title, result.Error)
 	}
 
 	return items, cursor, nil
@@ -148,7 +148,7 @@ func findOne[T any](gormdb *gorm.DB, rawID string, opts findOptions) (*T, error)
 	if opts.lock {
 		ids, err := lockRows[T](gormdb, conds...)
 		if err != nil {
-			return nil, common.InternalServerError(opts.title)
+			return nil, common.InternalServerError(opts.title, err)
 		}
 
 		// Read the rows the lock took, not whatever conds match now.
@@ -172,7 +172,7 @@ func findOne[T any](gormdb *gorm.DB, rawID string, opts findOptions) (*T, error)
 			return nil, common.Error(fiber.StatusNotFound, opts.title, opts.name+" was not found")
 		}
 
-		return nil, common.InternalServerError(opts.title)
+		return nil, common.InternalServerError(opts.title, err)
 	}
 
 	return &item, nil
@@ -257,7 +257,7 @@ func patchAnalysis(ctx *fiber.Ctx, gormdb *gorm.DB, model models.Analyzable, opt
 			return common.Error(fiber.StatusUnprocessableEntity, opts.title, tooLarge.Error())
 		}
 
-		return common.InternalServerError(opts.title)
+		return common.InternalServerError(opts.title, err)
 	}
 
 	return ctx.JSON(merged)
@@ -285,7 +285,7 @@ func writeError(err error, title string) error {
 		return common.Error(fiber.StatusConflict, title, detail)
 	}
 
-	return common.InternalServerError(title)
+	return common.InternalServerError(title, err)
 }
 
 // lockRows locks the rows matching conds as lockRow does and returns
@@ -449,7 +449,7 @@ func deleteError(err error, title, name string) error {
 		return common.Error(fiber.StatusNotFound, title, name+" was not found")
 	}
 
-	return common.InternalServerError(title)
+	return common.InternalServerError(title, err)
 }
 
 // updateColumns writes the listed columns of entity and only those. A plain
