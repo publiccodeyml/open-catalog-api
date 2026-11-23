@@ -248,6 +248,11 @@ func appConfig() fiber.Config {
 		// Route paths as the OpenAPI contract writes them, so /V1/Software
 		// is not a second name for /v1/software.
 		CaseSensitive: true,
+		// Copy the strings the context returns. Otherwise they point into
+		// the request buffer, and anything kept past the handler, like the
+		// ID a delete webhook reports after the debounce delay, takes the
+		// value of a later request.
+		Immutable: true,
 		// Bound request reads and keep-alive waits. The write limit is
 		// long enough for a full list page on a slow link, and stops a
 		// client that never reads from holding its response in memory.
