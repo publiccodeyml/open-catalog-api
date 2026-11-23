@@ -237,10 +237,12 @@ func validateAliasURLs(url string, aliases []string, title string) error {
 // patchInTransaction, with software read after the lock.
 func updateSoftware(ctx *fiber.Ctx, tran *gorm.DB, software models.Software) (*models.Software, error) {
 	updatedSoftware, err := applyPatch(ctx, &software, patchOptions[models.Software]{
-		title:    "can't update Software",
-		request:  &common.SoftwarePatch{},
-		restore:  restoreSoftware,
-		validate: validatePatchedSoftware,
+		title:   "can't update Software",
+		request: &common.SoftwarePatch{},
+		restore: restoreSoftware,
+		validate: func(updated models.Software, title string) error {
+			return validatePatchedSoftware(updated, software, title)
+		},
 	})
 	if err != nil {
 		return nil, err

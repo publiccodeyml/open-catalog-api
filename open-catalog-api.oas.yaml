@@ -3174,7 +3174,9 @@ components:
             can belong to software in different catalogs.
             The 255 character limit applies to the URL as stored, after
             normalization percent-encodes non ASCII letters. A URL
-            containing whitespace is rejected with 422.
+            containing whitespace, a control character or an invisible
+            format character such as U+200B, as sent or percent encoded, is
+            rejected with 422. An encoded space (`%20`) is accepted.
           example: 'https://github.com/example/my-software'
         aliases:
           type: array
@@ -3184,9 +3186,11 @@ components:
             to the current one. Each alias must be an http or https URL with
             a host. The 255 character limit on each alias applies
             to the URL as stored, after normalization percent-encodes non ASCII
-            letters. An alias containing whitespace is rejected with 422. A
-            POST or PATCH listing an alias that normalizes to `url` or to
-            another alias is rejected with 422.
+            letters. An alias containing whitespace, a control character or
+            an invisible format character, as sent or percent encoded, is
+            rejected with 422. An encoded space (`%20`) is accepted. A POST
+            or PATCH listing an alias that normalizes to `url` or to another
+            alias is rejected with 422.
           example: ['https://github.com/example/old-repo']
           minItems: 0
           maxItems: 255
@@ -3361,7 +3365,9 @@ components:
           description: >
             URL of this catalog source. The 2048 character limit applies to
             the URL as stored, after normalization percent-encodes non ASCII
-            letters. A URL containing whitespace is rejected with 422.
+            letters. A URL containing whitespace, a control character or an
+            invisible format character, as sent or percent encoded, is
+            rejected with 422. An encoded space (`%20`) is accepted.
           example: 'https://github.com/org'
         args:
           type: array
@@ -3409,7 +3415,9 @@ components:
                   The HTTP URL for the repository or the group of repositories.
                   The 255 character limit applies to the URL as stored, after
                   normalization percent-encodes non ASCII letters. A URL
-                  containing whitespace is rejected with 422.
+                  containing whitespace, a control character or an invisible
+                  format character, as sent or percent encoded, is rejected
+                  with 422. An encoded space (`%20`) is accepted.
                   A POST or PATCH listing two entries whose URLs normalize to
                   the same URL is rejected with 422.
                 format: uri
@@ -3771,7 +3779,9 @@ components:
             before every delivery.
             The 255 character limit applies to the URL as stored, after
             normalization percent-encodes non ASCII letters. A URL
-            containing whitespace is rejected with 422.
+            containing whitespace, a control character or an invisible
+            format character, as sent or percent encoded, is rejected with
+            422. An encoded space (`%20`) is accepted.
         secret:
           type: string
           minLength: 16

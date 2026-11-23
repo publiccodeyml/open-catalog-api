@@ -7,15 +7,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Normalization stores a space in a URL as %20, so a URL with a trailing
-// space matched no existing row and created a duplicate software or
-// publisher. Every URL a client sends is refused instead.
+// Normalization stores a space or an invisible character in a URL percent
+// encoded, so a URL with a trailing space or zero width space matched no
+// existing row and created a duplicate software or publisher. Every URL a
+// client sends is refused instead, also when it arrives percent encoded,
+// except for an encoded space.
 func TestURLsWithWhitespaceAreRefused(t *testing.T) {
 	values := map[string]string{
-		"trailing space":       "https://example.org/whitespace ",
-		"inner space":          "https://example.org/white space",
-		"trailing no-break":    "https://example.org/whitespace ",
-		"trailing ideographic": "https://example.org/whitespace　",
+		"trailing space":                      "https://example.org/whitespace ",
+		"inner space":                         "https://example.org/white space",
+		"trailing no-break":                   "https://example.org/whitespace ",
+		"trailing ideographic":                "https://example.org/whitespace　",
+		"zero width space":                    "https://example.org/whitespace\u200b",
+		"soft hyphen in path":                 "https://example.org/white\u00adspace",
+		"byte order mark":                     "https://example.org/whitespace\ufeff",
+		"word joiner":                         "https://example.org/whitespace\u2060",
+		"left to right mark":                  "https://example.org/whitespace\u200e",
+		"encoded zero width":                  "https://example.org/whitespace%E2%80%8B",
+		"invisible path with malformed query": "https://example.org/whitespace%E2%80%8B?q=%",
+		"encoded no-break":                    "https://example.org/whitespace%C2%A0",
 	}
 
 	tests := []struct {
@@ -139,6 +149,70 @@ func TestURLsWithWhitespaceAreRefused(t *testing.T) {
 
 			status, response := sendURLLimitRequest(t, tt.method, tt.path(t), tt.contentType, tt.body(accepted))
 			assert.Equal(t, 200, status, response)
+		})
+	}
+}
+
+// Some forges have spaces in project names, so an encoded space is part of
+// real repository URLs.
+func TestURLsWithEncodedSpacesAreAccepted(t *testing.T) {
+	loadFixtures(t)
+
+	status, response := sendURLLimitRequest(t, "POST", "/v1/software", "application/json",
+		map[string]any{"url": "https://dev.example.org/org/My%20Project/_git/repo", "publiccodeYml": "-"})
+	require.Equal(t, 200, status, response)
+	assert.Equal(t, "https://dev.example.org/org/My%20Project/_git/repo", response["url"])
+}
+
+// Older releases stored URLs holding an encoded invisible character. A
+// PATCH that leaves them alone still applies, a new one is refused.
+func TestStoredURLsWithEncodedInvisibleCharactersCanBePatched(t *testing.T) {
+	const zeroWidth = "%E2%80%8B"
+
+	tests := []struct {
+		name  string
+		path  string
+		query string
+		id    string
+		// added is a JSON Patch operation adding a new URL with zeroWidth.
+		added string
+	}{
+		{
+			name: "software", path: "/v1/software/" + rootSoftwareID,
+			query: "UPDATE software_urls SET url = url || '" + zeroWidth + "' WHERE software_id = ",
+			id:    rootSoftwareID,
+			added: `{"op": "add", "path": "/aliases/-", "value": "https://example.org/new` + zeroWidth + `"}`,
+		},
+		{
+			name: "publisher", path: publisherPath + rootPublisherID,
+			query: "UPDATE publishers_code_hosting SET url = url || '" + zeroWidth + "' WHERE publisher_id = ",
+			id:    rootPublisherID,
+			added: `{"op": "add", "path": "/codeHosting/-", "value": {"url": "https://example.org/new` + zeroWidth + `"}}`,
+		},
+		{
+			name: "catalog", path: "/v1/catalogs/" + swissID,
+			query: "UPDATE catalog_sources SET url = url || '" + zeroWidth + "' WHERE catalog_id = ",
+			id:    swissID,
+			added: `{"op": "add", "path": "/sources/-", "value": {"url": "https://example.org/new` + zeroWidth + `"}}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			loadFixtures(t)
+
+			_, err := db.Exec(tt.query+placeholder(1), tt.id)
+			require.NoError(t, err)
+
+			code, body := patchJSON(t, tt.path, `[{"op": "replace", "path": "/active", "value": false}]`)
+			require.Equal(t, 200, code, "body: %s", body)
+			assert.Contains(t, string(body), zeroWidth)
+
+			code, body = patchMerge(t, tt.path, `{"active": true}`)
+			require.Equal(t, 200, code, "body: %s", body)
+
+			code, body = patchJSON(t, tt.path, "["+tt.added+"]")
+			assert.Equal(t, 422, code, "body: %s", body)
 		})
 	}
 }
