@@ -16,6 +16,9 @@ services:
     environment:
       DATABASE_DSN: 'host=db user=postgres password=postgres dbname=postgres port=5432'
       ENVIRONMENT: local
+      # Read from an untracked .env file next to this one. Empty keeps the
+      # API read only. See "Development" in the README.
+      PASETO_KEY: "${PASETO_KEY:-}"
 
   db:
     # Same image the CI test job runs against
