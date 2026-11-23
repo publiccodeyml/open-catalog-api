@@ -85,6 +85,12 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+# -- Seconds a new pod gets to start listening before Kubernetes restarts
+# it. The API migrates the database schema before it listens, and a
+# migration that builds an index on a large table takes minutes. Until
+# then the liveness probe stays off. 0 disables the startup probe.
+startupTimeoutSeconds: 600
+
 # -- Seconds a terminating pod keeps serving before the API gets SIGTERM.
 # Kubernetes removes the pod from the Service endpoints while it sends
 # SIGTERM. It takes kube-proxy and ingress controllers a few seconds to
