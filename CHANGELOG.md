@@ -460,6 +460,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   400 bytes of it, so behind a proxy an anonymous client read back the
   headers the proxy added. The detail is now a fixed message, and the
   log gets the error without the request.
+- A request sent after a delete could change the ID its webhook
+  reported, since the event kept a string pointing into the request
+  buffer. Any client could make a delete notification name another
+  resource with an ID of the same length.
 
 ## [1.4.0] - 2026-08-19
 
