@@ -38,6 +38,8 @@ var (
 // DialectFromDSN reports which database a DSN points at. Everything that
 // opens a connection goes through here, so the application and the test
 // harness can't disagree and end up talking to two different databases.
+// The error leaves the DSN out: it can hold the database password, and
+// the API panics with it at startup, straight into the container logs.
 func DialectFromDSN(connection string) (Dialect, error) {
 	switch {
 	case strings.HasPrefix(connection, "file:"):
@@ -48,7 +50,7 @@ func DialectFromDSN(connection string) (Dialect, error) {
 		return Postgres, nil
 	}
 
-	return "", fmt.Errorf("%w: %q", ErrUnknownDialect, connection)
+	return "", ErrUnknownDialect
 }
 
 // DialectOf reports the Dialect an already open *gorm.DB is talking to, read

@@ -85,6 +85,30 @@ func TestNewDatabaseRejectsUnsupportedDSN(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownDialect)
 }
 
+// TestRejectedDSNHidesPassword checks that the error for a DSN the API
+// refuses doesn't carry the password into the startup panic.
+func TestRejectedDSNHidesPassword(t *testing.T) {
+	const password = "S3cretPw"
+
+	for name, connection := range map[string]string{
+		"upper case scheme":      "Postgres://app:" + password + "@db.internal:5432/catalog",
+		"quoted URL":             "'postgres://app:" + password + "@db.internal/catalog'",
+		"leading space":          " postgres://app:" + password + "@db.internal/catalog",
+		"unsupported database":   "mysql://app:" + password + "@db.internal/catalog",
+		"invalid URL port":       "postgres://app:" + password + "@db:notaport/catalog",
+		"invalid key=value port": "host=db user=app password=" + password + " port=notaport",
+		"unterminated quote":     "host=db user=app password='" + password,
+	} {
+		t.Run(name, func(t *testing.T) {
+			database, err := NewDatabase(connection, 10)
+
+			assert.Nil(t, database)
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), password)
+		})
+	}
+}
+
 // testConnection hands out a database of its own: these tests drop columns
 // and indexes from the logs table, which would break the package main suite
 // running at the same time against the database DATABASE_DSN points at.
