@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/netip"
@@ -147,6 +148,11 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 		panic(err)
 	}
 
+	readiness, err := database.NewReadinessCheck(common.EnvironmentConfig.Database, gormDB)
+	if err != nil {
+		panic(err)
+	}
+
 	// The fixtures carry events far older than any retention window, so
 	// under the test harness the purge would delete them.
 	eventRetention := time.Duration(common.EnvironmentConfig.EventRetentionDays) * 24 * time.Hour
@@ -170,7 +176,7 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 	// Automatically recover panics in handlers
 	app.Use(recovermw.New())
 
-	app.Use(newHealthcheck(gormDB))
+	app.Use(newHealthcheck(readiness))
 
 	// Use Fiber Rate API Limiter
 	if !common.EnvironmentConfig.IsTest() && common.EnvironmentConfig.MaxRequests != 0 {
@@ -210,6 +216,10 @@ func Setup() (*fiber.App, *webhooks.Debouncer, func(), *gorm.DB) {
 	return app, debouncer, func() {
 		stopEvents()
 		stopEventPurge()
+
+		if err := readiness.Close(); err != nil {
+			log.Println(err)
+		}
 	}, gormDB
 }
 
@@ -267,10 +277,17 @@ func newWebhookDebouncer(gormDB *gorm.DB) *webhooks.Debouncer {
 	)
 }
 
-func newHealthcheck(gormDB *gorm.DB) fiber.Handler {
+// readinessTimeout bounds a readiness check, so probes against a
+// database that stopped answering don't pile up.
+const readinessTimeout = 5 * time.Second
+
+func newHealthcheck(readiness *database.ReadinessCheck) fiber.Handler {
 	return healthcheck.New(healthcheck.Config{
 		ReadinessProbe: func(c *fiber.Ctx) bool {
-			return gormDB.Exec("SELECT 1").Error == nil
+			ctx, cancel := context.WithTimeout(c.UserContext(), readinessTimeout)
+			defer cancel()
+
+			return readiness.Check(ctx) == nil
 		},
 	})
 }

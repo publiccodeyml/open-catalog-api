@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/publiccodeyml/open-catalog-api/internal/common"
+	"github.com/publiccodeyml/open-catalog-api/internal/database"
 	"github.com/publiccodeyml/open-catalog-api/internal/handlers"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -51,6 +54,39 @@ func TestStatusCacheHeaders(t *testing.T) {
 	assert.Equal(t, "no-cache", res.Header.Get("Cache-Control"))
 }
 
+func TestReadinessWhileRequestsHoldEveryConnection(t *testing.T) {
+	if dbDriver == "sqlite3" {
+		t.Skip("on SQLite the readiness check shares the unbounded request pool")
+	}
+
+	pool, err := gormDB.DB()
+	require.NoError(t, err)
+
+	for range pool.Stats().MaxOpenConnections {
+		conn, err := pool.Conn(context.Background())
+		require.NoError(t, err)
+
+		t.Cleanup(func() { require.NoError(t, conn.Close()) })
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	_, err = pool.Conn(ctx)
+	require.ErrorIs(t, err, context.DeadlineExceeded, "every pool connection should be taken")
+
+	req, err := newTestRequest("GET", "/readyz", nil)
+	require.NoError(t, err)
+
+	// The kubelet gives a probe 1 second unless timeoutSeconds says otherwise.
+	res, err := app.Test(req, 1000)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { require.NoError(t, res.Body.Close()) })
+
+	assert.Equal(t, 200, res.StatusCode)
+}
+
 func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 	unavailableDB, err := gorm.Open(sqlite.Open("file:"+t.Name()+"?mode=memory&cache=shared"), &gorm.Config{})
 	require.NoError(t, err)
@@ -60,7 +96,10 @@ func TestHealthEndpointsWhenDatabaseUnavailable(t *testing.T) {
 	require.NoError(t, pool.Close())
 
 	healthApp := fiber.New(fiber.Config{ErrorHandler: common.CustomErrorHandler})
-	healthApp.Use(newHealthcheck(unavailableDB))
+	readiness, err := database.NewReadinessCheck("file:"+t.Name(), unavailableDB)
+	require.NoError(t, err)
+
+	healthApp.Use(newHealthcheck(readiness))
 	healthApp.Get("/v1/status", handlers.NewStatus(unavailableDB).GetStatus)
 	t.Cleanup(func() { require.NoError(t, healthApp.Shutdown()) })
 

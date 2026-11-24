@@ -310,6 +310,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replicas starting together on the same PostgreSQL database raced on
   the schema migration, and all but one could exit with a duplicate key
   error. They now migrate one at a time under an advisory lock.
+- On PostgreSQL, `/readyz` no longer fails while every pooled connection
+  serves a client request, which took replicas still serving out of the
+  Kubernetes Service under heavy read load. It checks the database on a
+  connection of its own, one more than `DATABASE_MAX_CONNECTIONS`.
 
 ### Security
 
