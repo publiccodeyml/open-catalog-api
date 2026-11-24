@@ -103,15 +103,15 @@ func (c Catalog) AnalysisDocument() common.AnalysisData {
 }
 
 type Publisher struct {
-	ID            string        `json:"id" gorm:"primaryKey"`
-	CatalogID     *string       `json:"catalogId,omitempty" gorm:"index"`
+	ID            string        `json:"id" gorm:"primaryKey;index:idx_publishers_catalog_list,priority:3"`
+	CatalogID     *string       `json:"catalogId,omitempty" gorm:"index;index:idx_publishers_catalog_list,priority:1"`
 	Email         *string       `json:"email,omitempty"`
 	Description   string        `json:"description" gorm:"uniqueIndex;not null"`
 	CodeHosting   []CodeHosting `json:"codeHosting" gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	Logs          []Log         `json:"-" gorm:"polymorphic:Entity;"`
 	Active        *bool         `json:"active" gorm:"default:true;not null"`
 	AlternativeID *string       `json:"alternativeId,omitempty" gorm:"uniqueIndex"`
-	CreatedAt     time.Time     `json:"createdAt" gorm:"index"`
+	CreatedAt     time.Time     `json:"createdAt" gorm:"index;index:idx_publishers_catalog_list,priority:2"`
 	UpdatedAt     time.Time     `json:"updatedAt"`
 }
 
@@ -137,8 +137,11 @@ type CodeHosting struct {
 }
 
 type Software struct {
-	ID        string  `json:"id" gorm:"primarykey"`
-	CatalogID *string `json:"catalogId,omitempty" gorm:"index"`
+	// A catalog's list reads its rows in created_at, id order. With
+	// separate indexes PostgreSQL walks created_at over every catalog
+	// when the catalog is newer than most rows.
+	ID        string  `json:"id" gorm:"primarykey;index:idx_software_catalog_list,priority:3"`
+	CatalogID *string `json:"catalogId,omitempty" gorm:"index;index:idx_software_catalog_list,priority:1"`
 
 	// This needs to be explicitly declared, otherwise GORM won't create
 	// the foreign key and will be confused about the double relationship
@@ -153,7 +156,7 @@ type Software struct {
 	Vitality      *string             `json:"vitality"`
 	Analysis      common.AnalysisData `json:"-" gorm:"type:jsonb"`
 	Bundles       []Bundle            `json:"-" gorm:"many2many:bundles_software"`
-	CreatedAt     time.Time           `json:"createdAt" gorm:"index"`
+	CreatedAt     time.Time           `json:"createdAt" gorm:"index;index:idx_software_catalog_list,priority:2"`
 	UpdatedAt     time.Time           `json:"updatedAt"`
 }
 

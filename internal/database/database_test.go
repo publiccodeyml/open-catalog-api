@@ -212,6 +212,39 @@ func TestMigrationKeepsTheGeneratedEntityColumn(t *testing.T) {
 	assert.Equal(t, "/"+entityType+"/"+entityID, stored.Entity)
 }
 
+func TestMigrationCreatesCatalogListIndexes(t *testing.T) {
+	for _, test := range []struct {
+		model any
+		index string
+	}{
+		{&models.Software{}, "idx_software_catalog_list"},
+		{&models.Publisher{}, "idx_publishers_catalog_list"},
+	} {
+		t.Run(test.index, func(t *testing.T) {
+			connection := testConnection(t)
+			database := openDatabase(t, connection)
+
+			require.True(t, database.Migrator().HasIndex(test.model, test.index))
+			require.NoError(t, database.Migrator().DropIndex(test.model, test.index))
+
+			migrated := openDatabase(t, connection)
+
+			indexes, err := migrated.Migrator().GetIndexes(test.model)
+			require.NoError(t, err)
+
+			var columns []string
+
+			for _, index := range indexes {
+				if index.Name() == test.index {
+					columns = index.Columns()
+				}
+			}
+
+			assert.Equal(t, []string{"catalog_id", "created_at", "id"}, columns)
+		})
+	}
+}
+
 func TestMigrationCreatesEventCreatedAtIndex(t *testing.T) {
 	connection := testConnection(t)
 	database := openDatabase(t, connection)
