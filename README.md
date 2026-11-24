@@ -72,6 +72,8 @@ You can configure the API with environment variables:
 
 * `DATABASE_MAX_CONNECTIONS` (optional): maximum PostgreSQL connections per
   API replica. Must be positive. Default: `10`.
+  Each replica opens one more connection for the `/readyz` check, so a
+  busy pool doesn't make it fail.
   Leave room for all replicas and other database clients.
 
 * `PASETO_KEY` (optional): Base64 encoded 32 bytes key used to check the
