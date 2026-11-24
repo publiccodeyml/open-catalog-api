@@ -126,6 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/v1/publishers/{publisherId}`, which the API already resolved.
 - The OpenAPI spec now documents the `Retry-After` header on `429`
   responses, which the API already sent.
+- The OpenAPI spec now documents the `400` that every operation sends for
+  a NUL or invalid UTF-8 byte in the query.
 - Webhook events from requests still running during shutdown are drained before exit.
 - List requests with both `page[after]` and `page[before]` return `422`
   instead of ignoring `page[before]`.
