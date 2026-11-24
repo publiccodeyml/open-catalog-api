@@ -93,6 +93,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On PostgreSQL, the software and publisher lists of a catalog read the
+  whole table when the catalog was newer than most rows, as one added
+  to a running instance is. Both tables now index `catalog_id` with the
+  creation order, so these lists take a few index pages.
 - On PostgreSQL, a running API keeps reading a table after another
   instance adds a column to it, as a newer release does at startup
   during a rolling update. Prepared statements kept the old columns and
