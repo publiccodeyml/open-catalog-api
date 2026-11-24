@@ -92,7 +92,7 @@ info:
 
     ## Caching
 
-    Cachable responses will contain the `Cache-Control` header that can be used by clients
+    Cacheable responses will contain the `Cache-Control` header that can be used by clients
     to cache the resources.
 
     ## <a name="terms-of-service"></a> Terms of service
@@ -3162,8 +3162,8 @@ components:
         active:
           type: boolean
           description: >
-            Whether this Software is active or not. This is useful to temporarly disable
-            software (fe. when the repository is empty or there's something malicious going on,
+            Whether this Software is active or not. This is useful to temporarily disable
+            software (e.g. when the repository is empty or there's something malicious going on,
             but the problem is expected to be fixed in the near future) without removing it.
           default: true
           example: true
@@ -3417,8 +3417,8 @@ components:
         active:
           type: boolean
           description: |
-            Whether this Publisher is active or not. This is useful to temporarly disable
-            publishers (fe. when they are not complying with some rule, but the problem is
+            Whether this Publisher is active or not. This is useful to temporarily disable
+            publishers (e.g. when they are not complying with some rule, but the problem is
             expected to be fixed in the near future) without removing them.
           default: true
           example: true
@@ -3498,7 +3498,7 @@ components:
           maxLength: 255
           pattern: '.*'
           description: >
-            The resource this log is about (fe. a particular Publisher / Software).
+            The resource this log is about (e.g. a particular Publisher / Software).
             It might be absent if the log is not about a specific resource or if
             the resource doesn't exist yet, like in case of the error log caused by
             failure to create it.
@@ -3670,7 +3670,7 @@ components:
           example: 422
         validationErrors:
           type: array
-          description: 'List of validation errors, returned by endpoints that validate input data (eg. POST, PATCH, etc.)'
+          description: 'List of validation errors, returned by endpoints that validate input data (e.g. POST, PATCH, etc.)'
           example:
             - field: message
               rule: required
