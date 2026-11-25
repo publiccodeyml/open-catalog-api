@@ -2,7 +2,7 @@
 # metadata file that makes public software easily discoverable.
 # More info at https://github.com/publiccodeyml/publiccode.yml
 
-publiccodeYmlVersion: "0.4"
+publiccodeYmlVersion: "0"
 categories:
   - data-collection
 description:
@@ -26,20 +26,6 @@ description:
     shortDescription: |-
       RESTful API for public software catalogs.
 developmentStatus: stable
-it:
-  conforme:
-    gdpr: false
-    lineeGuidaDesign: false
-    misureMinimeSicurezza: true
-    modelloInteroperabilita: true
-  countryExtensionVersion: "0.2"
-  piattaforme:
-    anpr: false
-    cie: false
-    pagopa: false
-    spid: false
-  riuso:
-    codiceIPA: pcm
 legal:
   license: AGPL-3.0-or-later
 localisation:
@@ -52,12 +38,10 @@ maintenance:
     - name: Fabio Bonelli
   type: community
 name: open-catalog-api
+organisation:
+  uri: "urn:x-italian-pa:pcm"
 platforms:
   - web
-dependsOn:
-  open:
-    - name: PostgreSQL
-      optional: true
 softwareType: standalone/backend
 softwareVersion: v1.4.0
 releaseDate: "2026-08-19"
