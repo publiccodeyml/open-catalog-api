@@ -148,3 +148,65 @@ func TestRequestBodyLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestReadRequestsWithBody(t *testing.T) {
+	refused := `{"title":"Bad Request","detail":"GET requests must not have a body","status":400}`
+
+	for _, test := range []struct {
+		name         string
+		request      string
+		expectedCode int
+	}{
+		{
+			// Only the read-ahead is sent, so the answer must come
+			// before the server waits for the rest of the body.
+			name: "Content-Length body",
+			request: "GET /v1/software?body=length HTTP/1.1\r\nHost: localhost\r\n" +
+				fmt.Sprintf("Content-Length: %d\r\n\r\n", requestBodyLimit) + readAhead,
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			name: "short Content-Length body",
+			request: "GET /v1/software?body=short HTTP/1.1\r\nHost: localhost\r\n" +
+				"Content-Length: 2\r\n\r\n{}",
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			// Only the first chunk is sent.
+			name: "chunked body",
+			request: "GET /v1/software?body=chunked HTTP/1.1\r\nHost: localhost\r\n" +
+				"Transfer-Encoding: chunked\r\n\r\n" + fmt.Sprintf("%x\r\n", requestBodyLimit) + readAhead,
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			name: "authenticated Content-Length body",
+			request: "GET /v1/events?body=token HTTP/1.1\r\nHost: localhost\r\n" +
+				"Authorization: " + goodToken + "\r\nContent-Length: 2\r\n\r\n{}",
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			name: "empty Content-Length body",
+			request: "GET /v1/software?body=empty-length HTTP/1.1\r\nHost: localhost\r\n" +
+				"Content-Length: 0\r\n\r\n",
+			expectedCode: http.StatusOK,
+		},
+		{
+			name: "empty chunked body",
+			request: "GET /v1/software?body=empty-chunked HTTP/1.1\r\nHost: localhost\r\n" +
+				"Transfer-Encoding: chunked\r\n\r\n" + chunked(""),
+			expectedCode: http.StatusOK,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			response, body := serveRaw(t, test.request)
+
+			assert.Equal(t, test.expectedCode, response.StatusCode, body)
+
+			if test.expectedCode == http.StatusBadRequest {
+				assert.JSONEq(t, refused, body)
+			} else {
+				assert.Contains(t, body, `"data"`)
+			}
+		})
+	}
+}

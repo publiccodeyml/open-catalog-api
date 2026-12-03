@@ -447,6 +447,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Request bodies are now streamed and read only after authentication,
   and a body over 4 MiB gets `413` whether or not it declares its
   length.
+- A `GET` with a body had the body read into memory before any route
+  ran, so 300 anonymous connections sending 4 MiB bodies held 2.7 GB.
+  A `GET` with a body now gets `400` before the body is read.
 - A request the server could not parse got a `400` quoting up to
   400 bytes of it, so behind a proxy an anonymous client read back the
   headers the proxy added. The detail is now a fixed message, and the
