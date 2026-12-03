@@ -96,26 +96,38 @@ func TestConnectionTimeouts(t *testing.T) {
 func TestWriteTimeout(t *testing.T) {
 	t.Parallel()
 
-	// A body larger than any socket buffer, so the server write blocks
-	// until the client reads it.
-	body := bytes.Repeat([]byte("x"), 4<<20)
-
-	config := app.Config()
-	config.WriteTimeout = 100 * time.Millisecond
-
 	for _, test := range []struct {
-		name string
-		read bool
+		name    string
+		read    bool
+		body    []byte
+		timeout time.Duration
 	}{
-		{name: "client never reads"},
-		{name: "client reads", read: true},
+		{
+			// A body larger than any socket buffer, so the server write
+			// blocks until the deadline closes the connection.
+			name:    "client never reads",
+			body:    bytes.Repeat([]byte("x"), 4<<20),
+			timeout: 100 * time.Millisecond,
+		},
+		{
+			// fasthttp sets the deadline once for the whole response, so
+			// a large body or a short timeout makes a busy client lose
+			// the race against the clock while it is still reading.
+			name:    "client reads",
+			read:    true,
+			body:    bytes.Repeat([]byte("x"), 64<<10),
+			timeout: time.Second,
+		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
+			config := app.Config()
+			config.WriteTimeout = test.timeout
+
 			serverApp := fiber.New(config)
 			serverApp.Get("/", func(ctx *fiber.Ctx) error {
-				return ctx.Send(body)
+				return ctx.Send(test.body)
 			})
 
 			serverApp.Handler()
@@ -142,7 +154,7 @@ func TestWriteTimeout(t *testing.T) {
 
 				received, err := io.ReadAll(response.Body)
 				require.NoError(t, err)
-				require.Equal(t, len(body), len(received))
+				require.Equal(t, len(test.body), len(received))
 				require.NoError(t, response.Body.Close())
 			}
 
