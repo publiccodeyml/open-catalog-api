@@ -170,6 +170,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   responses, which the API already sent.
 - The OpenAPI spec now documents the `400` that every operation sends for
   a NUL or invalid UTF-8 byte in the query.
+- The OpenAPI spec now documents the `401` that the webhook `GET`
+  operations send without a token, and the `422` that every list sends
+  for a bad `page[size]`, `page[after]` or `page[before]`.
 - Webhook events from requests still running during shutdown are drained before exit.
 - List requests with both `page[after]` and `page[before]` return `422`
   instead of ignoring `page[before]`.
