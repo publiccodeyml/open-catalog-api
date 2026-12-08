@@ -3702,8 +3702,11 @@ components:
         detail:
           type: string
           pattern: '.*'
-          maxLength: 2048
-          description: Human-readable explanation of the problem
+          maxLength: 131072
+          description: >
+            Human-readable explanation of the problem. A 422 joins every
+            validation error here, about 111000 characters for a catalog
+            with 100 invalid sources, so the bound is 128 KiB.
           example: 'invalid format: message is required'
         status:
           type: integer
@@ -3715,13 +3718,16 @@ components:
           example: 422
         validationErrors:
           type: array
-          description: 'List of validation errors, returned by endpoints that validate input data (e.g. POST, PATCH, etc.)'
+          description: >
+            List of validation errors, returned by endpoints that validate
+            input data (e.g. POST, PATCH, etc.). The bound leaves room for a
+            catalog with 100 invalid sources, which lists about 2200.
           example:
             - field: message
               rule: required
               value: ''
           minItems: 1
-          maxItems: 10
+          maxItems: 4096
           items:
             type: object
             additionalProperties: false
