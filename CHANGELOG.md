@@ -173,6 +173,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `422`, as POST does, instead of storing `""`. A row already
   holding `""` in one of these fields fails every `PATCH` until it sets
   a value for that field.
+- The OpenAPI document allows up to 4096 `validationErrors` and a
+  131072 character `detail` in a `422`, up from 10 and 2048. A
+  bundle with 12 invalid software IDs got a `422` that broke the
+  document.
 - `POST` and `PATCH` reject an empty software `vitality` with `422`
   instead of storing `""`, which the OpenAPI document forbids in
   responses. A software already holding `""` fails every `PATCH` until
