@@ -1,0 +1,14 @@
+# Path parameters point at rows of test/testdata/fixtures, so item
+# operations answer with data instead of 404.
+[parameters]
+"path.catalogId" = "a8e5e6d7-0b1c-4f2a-8e3d-9c4b5a6f7e8d"
+"path.softwareId" = "18348f13-1076-4a1e-b204-ed541b824d64"
+"path.publisherId" = "d6ddc11a-ff85-4f0f-bb87-df38b2a9b394"
+"path.bundleId" = "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b"
+"path.logId" = "2dfb2bc2-042d-41ed-9338-d8bbc146d165"
+"path.eventId" = "8e0a1f56-3a70-4b6e-9a2d-1f3b4c5d6e70"
+"path.webhookId" = "007bc84a-7e2d-43a0-b7e1-a256d4114aa7"
+
+[[operations]]
+include-path-regex = "^/catalogs/"
+parameters = { "path.softwareId" = "c353756e-8597-4e46-a99b-7da2e141603b", "path.publisherId" = "2ded32eb-c45e-4167-9166-a44e18b8adde" }

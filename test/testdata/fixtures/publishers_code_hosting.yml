@@ -321,3 +321,8 @@
   url: https://27-b.example.org/code/repo
   created_at: '2014-10-28T00:00:00+00:00'
   updated_at: '2014-10-28T00:00:00+00:00'
+- id: 37ac7039-998b-418a-84ff-43fb65e74828
+  publisher_id: 10fda7c4-6bbf-4387-8f89-258c1e6fafb1
+  url: https://28.example.org/code/repo
+  created_at: '2018-11-27T00:00:00+00:00'
+  updated_at: '2018-11-27T00:00:00+00:00'

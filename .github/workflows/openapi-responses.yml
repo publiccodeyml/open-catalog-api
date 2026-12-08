@@ -1,0 +1,75 @@
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'docker-compose.yml'
+      - 'open-catalog-api.oas.yaml'
+      - 'test/testdata/fixtures/**'
+      - 'test/schemathesis.toml'
+      - '.github/workflows/openapi-responses.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'docker-compose.yml'
+      - 'open-catalog-api.oas.yaml'
+      - 'test/testdata/fixtures/**'
+      - 'test/schemathesis.toml'
+      - '.github/workflows/openapi-responses.yml'
+
+permissions: {}
+
+jobs:
+  openapi-responses:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    env:
+      DATABASE_DSN: "postgres://postgres:postgres@localhost:5432/test?sslmode=disable"
+      TESTFIXTURES_VERSION: v3.19.0
+      TESTFIXTURES_SHA256: d78f3dc57bcc0b2570a419dcef13f3914a4a0db3217ae28712f8ad0426b5a7a7
+      SCHEMATHESIS_VERSION: 4.35.2
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: docker compose up -d --wait --wait-timeout 90 db
+      - run: go build -o open-catalog-api .
+      - name: Start the API
+        run: |
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "PASETO_KEY=$key" >> "$GITHUB_ENV"
+          PASETO_KEY="$key" ./open-catalog-api > api.log 2>&1 &
+          curl -sSf --retry 30 --retry-connrefused --retry-delay 1 http://localhost:3000/v1/status
+      - name: Load the test fixtures
+        run: |
+          curl -sSfLO "https://github.com/go-testfixtures/testfixtures/releases/download/$TESTFIXTURES_VERSION/testfixtures_linux_amd64.tar.gz"
+          echo "$TESTFIXTURES_SHA256  testfixtures_linux_amd64.tar.gz" | sha256sum -c
+          tar -xzf testfixtures_linux_amd64.tar.gz testfixtures
+          ./testfixtures -d postgres -c "$DATABASE_DSN" -D test/testdata/fixtures
+      - name: Check GET responses against the OpenAPI document
+        run: |
+          token=$(./open-catalog-api token create 2>/dev/null | grep '^v2\.local\.')
+          echo "::add-mask::$token"
+          pipx run --spec "schemathesis==$SCHEMATHESIS_VERSION" st \
+            --config-file test/schemathesis.toml run open-catalog-api.oas.yaml \
+            --url http://localhost:3000/v1 \
+            --header "Authorization: Bearer $token" \
+            --include-method GET \
+            --mode positive \
+            --generation-deterministic \
+            --checks status_code_conformance,content_type_conformance,response_headers_conformance,response_schema_conformance
+      - if: failure()
+        run: cat api.log
