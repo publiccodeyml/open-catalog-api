@@ -27,7 +27,7 @@ const (
 	rootPublisherID   = "d6ddc11a-ff85-4f0f-bb87-df38b2a9b394" // catalog_id IS NULL (root)
 
 	// The only catalog source of the Italian catalog.
-	italiaSourceID  = "aaa11111-1111-1111-1111-111111111111"
+	italiaSourceID  = "aaa11111-1111-4111-8111-111111111111"
 	italiaSourceURL = "https://github.com/example/italia-catalog"
 )
 
@@ -900,7 +900,7 @@ func TestCatalogDeleteDBChecks(t *testing.T) {
 		assert.Equal(t, 0, dbCount(t, "catalogs", "id", catalogID))
 		assert.Equal(t, 0, dbCount(t, "catalog_sources", "catalog_id", catalogID))
 		assert.False(t, dbNull(t, "logs", "deleted_at", "id", logID))
-		assert.True(t, dbNull(t, "logs", "deleted_at", "id", "53650508-042e-11ed-9b84-d8bbc146d165"))
+		assert.True(t, dbNull(t, "logs", "deleted_at", "id", "53650508-042e-41ed-9b84-d8bbc146d165"))
 
 		// The fixtures carry two delete events, the catalog adds a third.
 		assert.Equal(t, 2, dbCount(t, "events", "entity_id", catalogID))

@@ -1281,7 +1281,7 @@ func TestSoftwareEndpoints(t *testing.T) {
 
 				assert.Equal(t, 2, len(data))
 
-				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTAxLTE1VDIzOjU5OjU5WiIsIjEyZjMwZDllLTA0MmUtMTFlZC04ZGRjLWQ4YmJjMTQ2ZDE2NSJd&page%5Bsize%5D=2")
+				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTAxLTE1VDIzOjU5OjU5WiIsIjEyZjMwZDllLTA0MmUtNDFlZC04ZGRjLWQ4YmJjMTQ2ZDE2NSJd&page%5Bsize%5D=2")
 			},
 		},
 		{
@@ -2254,7 +2254,7 @@ func TestSoftwareDeleteDBChecks(t *testing.T) {
 	t.Run("DELETE software soft deletes its logs", func(t *testing.T) {
 		loadFixtures(t)
 
-		const logID = "2dfb2bc2-042d-11ed-9338-d8bbc146d165"
+		const logID = "2dfb2bc2-042d-41ed-9338-d8bbc146d165"
 
 		req, err := newTestRequest("DELETE", "/v1/software/"+italiaSoftwareID, nil)
 		require.NoError(t, err)

@@ -16,7 +16,7 @@ import (
 const (
 	municipalitiesID = "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b"
 	schoolsID        = "f2a3b4c5-d6e7-4f8a-9b0c-1d2e3f4a5b6c"
-	inactiveID       = "a3b4c5d6-e7f8-4a9b-0c1d-2e3f4a5b6c7d"
+	inactiveID       = "a3b4c5d6-e7f8-4a9b-8c1d-2e3f4a5b6c7d"
 
 	existingSoftwareID  = "c353756e-8597-4e46-a99b-7da2e141603b"
 	existingSoftwareID2 = "9f135268-a37e-4ead-96ec-e4a24bb9344a"

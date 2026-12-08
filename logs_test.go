@@ -27,7 +27,7 @@ func TestLogsEndpoints(t *testing.T) {
 
 				// Default pagination size is 25, so all the logs fit into a page
 				// and cursors should be empty
-				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTAxLTE1VDIzOjU5OjU5WiIsIjEyZjMwZDllLTA0MmUtMTFlZC04ZGRjLWQ4YmJjMTQ2ZDE2NSJd")
+				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTAxLTE1VDIzOjU5OjU5WiIsIjEyZjMwZDllLTA0MmUtNDFlZC04ZGRjLWQ4YmJjMTQ2ZDE2NSJd")
 
 				var prevCreatedAt *time.Time = nil
 				for _, item := range data {
@@ -62,7 +62,7 @@ func TestLogsEndpoints(t *testing.T) {
 
 				assert.Equal(t, 3, len(data))
 
-				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTA4LTAxVDIzOjU5OjU5WiIsIjRiNGExYjljLTA0MmUtMTFlZC04MmE4LWQ4YmJjMTQ2ZDE2NSJd&page%5Bsize%5D=3")
+				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTA4LTAxVDIzOjU5OjU5WiIsIjRiNGExYjljLTA0MmUtNDFlZC04MmE4LWQ4YmJjMTQ2ZDE2NSJd&page%5Bsize%5D=3")
 			},
 		},
 		{
@@ -125,7 +125,7 @@ func TestLogsEndpoints(t *testing.T) {
 		},
 		{
 			description: `GET with "page[after]" query param`,
-			query:       "GET /v1/logs?page[after]=WyIyMDEwLTA3LTAxVDIzOjU5OjU5WiIsIjg1MWZlMGY0LTA0MmUtMTFlZC05MzNlLWQ4YmJjMTQ2ZDE2NSJd",
+			query:       "GET /v1/logs?page[after]=WyIyMDEwLTA3LTAxVDIzOjU5OjU5WiIsIjg1MWZlMGY0LTA0MmUtNDFlZC05MzNlLWQ4YmJjMTQ2ZDE2NSJd",
 
 			expectedCode:        200,
 			expectedContentType: "application/json",
@@ -134,7 +134,7 @@ func TestLogsEndpoints(t *testing.T) {
 
 				assert.Equal(t, 18, len(data))
 
-				assertPaginationLinks(t, response, "?page%5Bbefore%5D=WyIyMDEwLTA2LTMwVDIzOjU5OjU5WiIsIjgyNTZmODgwLTA0MmUtMTFlZC04MmI5LWQ4YmJjMTQ2ZDE2NSJd", nil)
+				assertPaginationLinks(t, response, "?page%5Bbefore%5D=WyIyMDEwLTA2LTMwVDIzOjU5OjU5WiIsIjgyNTZmODgwLTA0MmUtNDFlZC04MmI5LWQ4YmJjMTQ2ZDE2NSJd", nil)
 			},
 		},
 		{
@@ -150,7 +150,7 @@ func TestLogsEndpoints(t *testing.T) {
 		},
 		{
 			description: "GET with both page[after] and page[before]",
-			query:       "GET /v1/logs?page[size]=3&page[after]=WyIyMDEwLTA3LTAxVDIzOjU5OjU5WiIsIjg1MWZlMGY0LTA0MmUtMTFlZC05MzNlLWQ4YmJjMTQ2ZDE2NSJd&page[before]=WyIyMDEwLTA2LTMwVDIzOjU5OjU5WiIsIjgyNTZmODgwLTA0MmUtMTFlZC04MmI5LWQ4YmJjMTQ2ZDE2NSJd",
+			query:       "GET /v1/logs?page[size]=3&page[after]=WyIyMDEwLTA3LTAxVDIzOjU5OjU5WiIsIjg1MWZlMGY0LTA0MmUtNDFlZC05MzNlLWQ4YmJjMTQ2ZDE2NSJd&page[before]=WyIyMDEwLTA2LTMwVDIzOjU5OjU5WiIsIjgyNTZmODgwLTA0MmUtNDFlZC04MmI5LWQ4YmJjMTQ2ZDE2NSJd",
 
 			expectedCode:        422,
 			expectedContentType: "application/problem+json",
@@ -161,7 +161,7 @@ func TestLogsEndpoints(t *testing.T) {
 		},
 		{
 			description: "GET with page[before] query param",
-			query:       "GET /v1/logs?page[before]=WyIyMDEwLTA2LTMwVDIzOjU5OjU5WiIsIjgyNTZmODgwLTA0MmUtMTFlZC04MmI5LWQ4YmJjMTQ2ZDE2NSJd",
+			query:       "GET /v1/logs?page[before]=WyIyMDEwLTA2LTMwVDIzOjU5OjU5WiIsIjgyNTZmODgwLTA0MmUtNDFlZC04MmI5LWQ4YmJjMTQ2ZDE2NSJd",
 
 			expectedCode:        200,
 			expectedContentType: "application/json",
@@ -170,7 +170,7 @@ func TestLogsEndpoints(t *testing.T) {
 
 				assert.Equal(t, 8, len(data))
 
-				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTA3LTAxVDIzOjU5OjU5WiIsIjg1MWZlMGY0LTA0MmUtMTFlZC05MzNlLWQ4YmJjMTQ2ZDE2NSJd")
+				assertPaginationLinks(t, response, nil, "?page%5Bafter%5D=WyIyMDEwLTA3LTAxVDIzOjU5OjU5WiIsIjg1MWZlMGY0LTA0MmUtNDFlZC05MzNlLWQ4YmJjMTQ2ZDE2NSJd")
 			},
 		},
 		{
@@ -540,7 +540,7 @@ func TestLogsEndpoints(t *testing.T) {
 		},
 		{
 			description:         "DELETE log without a token",
-			query:               "DELETE /v1/logs/4f95b0d0-042e-11ed-8253-d8bbc146d165",
+			query:               "DELETE /v1/logs/4f95b0d0-042e-41ed-8253-d8bbc146d165",
 			expectedCode:        401,
 			expectedBody:        `{"title":"token authentication failed","detail":"a valid PASETO token is required in the Authorization header","status":401}`,
 			expectedContentType: "application/problem+json",
@@ -552,7 +552,7 @@ func TestLogsEndpoints(t *testing.T) {
 	t.Run("DELETE log removes it", func(t *testing.T) {
 		loadFixtures(t)
 
-		const logID = "4f95b0d0-042e-11ed-8253-d8bbc146d165"
+		const logID = "4f95b0d0-042e-41ed-8253-d8bbc146d165"
 
 		req, err := newTestRequest("DELETE", "/v1/logs/"+logID, nil)
 		require.NoError(t, err)
@@ -674,7 +674,7 @@ func TestLogsDBChecks(t *testing.T) {
 		loadFixtures(t)
 
 		const (
-			logID   = "4f95b0d0-042e-11ed-8253-d8bbc146d165"
+			logID   = "4f95b0d0-042e-41ed-8253-d8bbc146d165"
 			message = "Updated log message from DB check"
 		)
 
@@ -696,7 +696,7 @@ func TestLogsDBChecks(t *testing.T) {
 		loadFixtures(t)
 
 		const (
-			logID   = "4f95b0d0-042e-11ed-8253-d8bbc146d165"
+			logID   = "4f95b0d0-042e-41ed-8253-d8bbc146d165"
 			message = "Updated log message via JSON Patch"
 		)
 
@@ -720,7 +720,7 @@ func TestLogsDBChecks(t *testing.T) {
 		loadFixtures(t)
 
 		const (
-			logID      = "2dfb2bc2-042d-11ed-9338-d8bbc146d165"
+			logID      = "2dfb2bc2-042d-41ed-9338-d8bbc146d165"
 			entityID   = "c353756e-8597-4e46-a99b-7da2e141603b"
 			entityType = "software"
 			message    = "Updated log message keeping its entity"

@@ -1399,7 +1399,7 @@ func TestPublishersDeleteDBChecks(t *testing.T) {
 	t.Run("DELETE publisher soft deletes its logs", func(t *testing.T) {
 		loadFixtures(t)
 
-		const logID = "53650508-042e-11ed-9b84-d8bbc146d165"
+		const logID = "53650508-042e-41ed-9b84-d8bbc146d165"
 
 		req, err := newTestRequest("DELETE", "/v1/publishers/"+italiaPublisherID, nil)
 		require.NoError(t, err)
