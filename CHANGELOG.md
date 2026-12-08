@@ -173,6 +173,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `422`, as POST does, instead of storing `""`. A row already
   holding `""` in one of these fields fails every `PATCH` until it sets
   a value for that field.
+- `POST` and `PATCH` reject an empty software `vitality` with `422`
+  instead of storing `""`, which the OpenAPI document forbids in
+  responses. A software already holding `""` fails every `PATCH` until
+  it sets a vitality or clears it with `null`.
 - Software url and aliases, publisher codeHosting, webhook and catalog
   source URLs containing whitespace are rejected with `422`. A trailing
   space used to pass and was stored as `%20`, creating a second software

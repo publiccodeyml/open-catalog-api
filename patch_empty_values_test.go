@@ -35,6 +35,18 @@ func TestPatchRefusesEmptyValues(t *testing.T) {
 			table: "software", column: "publiccode_yml", id: rootSoftwareID,
 		},
 		{
+			name: "software vitality", patch: patchMerge,
+			path: softwarePath + swissSoftwareID, body: `{"vitality": ""}`,
+			field: "vitality", rule: "min",
+			table: "software", column: "COALESCE(vitality, 'NULL')", id: swissSoftwareID,
+		},
+		{
+			name: "software vitality via JSON Patch", patch: patchJSON,
+			path: softwarePath + swissSoftwareID, body: `[{"op": "replace", "path": "/vitality", "value": ""}]`,
+			field: "vitality", rule: "min",
+			table: "software", column: "COALESCE(vitality, 'NULL')", id: swissSoftwareID,
+		},
+		{
 			name: "catalog alternativeId", patch: patchMerge,
 			path: catalogPath + swissID, body: `{"alternativeId": ""}`,
 			field: "alternativeId", rule: "min",
@@ -99,6 +111,11 @@ func TestPatchOnStoredEmptyValues(t *testing.T) {
 			name: "software publiccodeYml", path: softwarePath + rootSoftwareID,
 			table: "software", column: "publiccode_yml", id: rootSoftwareID,
 			field: "publiccodeYml", fixed: `"publiccodeYmlVersion: \"0.4\"\n"`,
+		},
+		{
+			name: "software vitality", path: softwarePath + swissSoftwareID,
+			table: "software", column: "vitality", id: swissSoftwareID,
+			field: "vitality", fixed: `"10,20,30"`,
 		},
 		{
 			name: "catalog alternativeId", path: catalogPath + swissID,

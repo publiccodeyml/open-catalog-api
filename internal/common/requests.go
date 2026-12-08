@@ -67,7 +67,7 @@ type SoftwarePost struct {
 	Aliases       []string `json:"aliases" validate:"max=255,dive,normalized_max=255,http_url"`
 	PubliccodeYml string   `json:"publiccodeYml" validate:"required,max=99999"`
 	Active        *bool    `json:"active"`
-	Vitality      *string  `json:"vitality" validate:"omitempty,max=99999"`
+	Vitality      *string  `json:"vitality" validate:"omitempty,min=1,max=99999"`
 }
 
 type SoftwarePatch struct {
@@ -75,7 +75,7 @@ type SoftwarePatch struct {
 	Aliases       *[]string `json:"aliases" validate:"omitempty,max=255,dive,normalized_max=255,http_url"`
 	PubliccodeYml *string   `json:"publiccodeYml" validate:"omitempty,min=1,max=99999"`
 	Active        *bool     `json:"active"`
-	Vitality      *string   `json:"vitality" validate:"omitempty,max=99999"`
+	Vitality      *string   `json:"vitality" validate:"omitempty,min=1,max=99999"`
 }
 
 type BundlePost struct {
