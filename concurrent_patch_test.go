@@ -108,7 +108,7 @@ func TestConcurrentPatchesKeepBothWrites(t *testing.T) {
 }
 
 func TestConcurrentJSONPatchTestOperationGuardsTheWrite(t *testing.T) {
-	const logID = "4f95b0d0-042e-11ed-8253-d8bbc146d165"
+	const logID = "4f95b0d0-042e-41ed-8253-d8bbc146d165"
 
 	loadFixtures(t)
 

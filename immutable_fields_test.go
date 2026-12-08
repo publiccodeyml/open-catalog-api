@@ -15,7 +15,7 @@ import (
 const (
 	unusedID      = "00000000-dead-beef-0000-000000000001"
 	forgedCreated = "1999-01-01T00:00:00Z"
-	fixtureLogID  = "4f95b0d0-042e-11ed-8253-d8bbc146d165"
+	fixtureLogID  = "4f95b0d0-042e-41ed-8253-d8bbc146d165"
 
 	fixtureBundleID = "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b"
 
@@ -729,7 +729,7 @@ func TestPatchRejectsImmutableFieldsInMergePatch(t *testing.T) {
 		},
 		{
 			description:         "PATCH log with an id",
-			query:               "PATCH /v1/logs/2dfb2bc2-042d-11ed-9338-d8bbc146d165",
+			query:               "PATCH /v1/logs/2dfb2bc2-042d-41ed-9338-d8bbc146d165",
 			body:                `{"id": "` + unusedID + `", "message": "patched"}`,
 			headers:             patchHeaders(),
 			expectedCode:        422,
