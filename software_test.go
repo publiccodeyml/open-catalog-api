@@ -435,6 +435,26 @@ func TestSoftwareEndpoints(t *testing.T) {
 			},
 		},
 		{
+			description: "POST software with an empty vitality",
+			query:       "POST /v1/software",
+			body:        `{"publiccodeYml": "-", "url": "https://software.example.net", "vitality": ""}`,
+			headers: map[string][]string{
+				"Authorization": {goodToken},
+				"Content-Type":  {"application/json"},
+			},
+			expectedCode:        422,
+			expectedContentType: "application/problem+json",
+			validateFunc: func(t *testing.T, response map[string]any) {
+				validationErrors, ok := response["validationErrors"].([]any)
+				require.True(t, ok, response)
+				require.Len(t, validationErrors, 1, response)
+
+				validationError := validationErrors[0].(map[string]any)
+				assert.Equal(t, "vitality", validationError["field"])
+				assert.Equal(t, "min", validationError["rule"])
+			},
+		},
+		{
 			description: "POST software with vitality field",
 			query:       "POST /v1/software",
 			body:        `{"publiccodeYml": "-", "url": "https://software.example.net", "vitality": "90,90,90"}`,
