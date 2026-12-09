@@ -35,10 +35,6 @@ checksum:
   name_template: 'checksums.txt'
 snapshot:
   version_template: "{{ incpatch .Version }}-next"
-changelog:
-  # The release body comes from CHANGELOG.md via --release-notes. A
-  # generated commit list is not release notes for the OpenSSF badge.
-  disable: true
 release:
   # The release workflow attaches the provenance after goreleaser, and an
   # immutable release refuses new assets once published. The workflow

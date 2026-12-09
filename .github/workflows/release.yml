@@ -43,7 +43,9 @@ jobs:
         # Written outside the checkout because goreleaser refuses to
         # release from a dirty tree, and an untracked file counts.
         run: .github/scripts/changelog-section.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
-      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
+      - # goreleaser reads --release-notes in its changelog step, so
+        # disabling the changelog in .goreleaser.yaml empties the notes.
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
         id: goreleaser
         with:
           version: v2.20.2
