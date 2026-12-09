@@ -7,120 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Releases include `checksums.txt.intoto.jsonl`, a signed record of how
-  the release files were built. The container image carries a record of
-  the same kind. v1.5.0 lacks both because its release workflow failed
-  after publishing the release.
-
-## [1.5.0] - 2026-12-09
-
-### Added
-
-- Bundle endpoints at `/v1/bundles` to create, list, read, update and
-  delete bundles. A bundle holds up to 255 software.
-- An audit stream recording the entity, change, actor and timestamp,
-  readable at `GET /v1/events` and `GET /v1/events/:id`.
-- `EVENT_RETENTION_DAYS` to purge older audit events at startup and
-  daily. It defaults to `365`. Set it to `0` to keep events forever.
-- A webhook `format` field accepting `default`, `standard-webhooks`
-  and `github`, for the existing payload, Standard Webhooks deliveries
-  and GitHub repository dispatches. Existing webhooks keep `default`.
-- `GET /v1/publishers/:id/logs` and `POST /v1/publishers/:id/logs`.
-- RFC 6902 JSON Patch support on `PATCH /v1/logs/:id`, alongside JSON
-  merge patches.
-- A security policy, `SECURITY.md`, saying how to report a vulnerability
-  privately and which versions get fixes.
-- CI checks for the Helm chart with `helm lint` and `kubeconform`, and for
-  GitHub Actions workflows with `actionlint`.
-- CI checks for the Dockerfiles with `hadolint`, and a weekly `trivy`
-  scan of the published container image for Alpine package
-  vulnerabilities.
-- `compose.prod.yml` and `.env.example` to run the published image with
-  PostgreSQL through Docker Compose. Its network has a fixed subnet,
-  `172.16.80.0/24`, which `TRUSTED_PROXIES` trusts by default, so the
-  rate limit counts the clients behind a reverse proxy on the host.
-  The API container runs with a read only root filesystem.
-- A `stable` container image tag, moved by every release that is not a
-  prerelease.
-- `entityType`, `entityId`, `type` and `actor` filters on `GET /v1/events`.
-- An `extraEnv` value on the Helm chart, for environment variables
-  without a dedicated chart value.
-- `webhook_delivery_failures_total` on `/metrics`, counting failed
-  webhook deliveries by `reason`: `transport` when no response arrived,
-  `status` for a non-2xx response. It carries no webhook ID or URL.
+## [1.5.1] - 2026-12-09
 
 ### Changed
 
-- The project moved from `italia/developers-italia-api` to
-  `publiccodeyml/open-catalog-api`. The Go module path, the container
-  image `ghcr.io/publiccodeyml/open-catalog-api` and the Helm chart
-  `open-catalog-api`, published under
-  `ghcr.io/publiccodeyml/open-catalog-api/charts`, use the new name.
-  The old image and chart get no new versions. The image runs
-  `/usr/local/bin/open-catalog-api` and keeps `developers-italia-api`
-  and `software-catalog-api` as links to it.
-
-- Paths are case sensitive. `/V1/Software` and other letter cases of a
-  route answer `404` instead of serving the route.
-
-- The rate limit counts IPv6 clients per /64, so a client can no longer
-  avoid it by sending each request from a different address of its
-  network. IPv4-mapped IPv6 addresses count as their IPv4 address.
-
-- Event creation times are indexed to speed up retention purges and date filters.
-
-- The Helm chart runs the API as UID/GID 10001 with the security defaults
-  required by the restricted Pod Security Standard, and with a read only
-  root filesystem. Its `helm test` pod uses the same security contexts.
-- Requests must finish sending within 30 seconds. Idle keep-alive
-  connections close after 120 seconds.
-- Responses must be read within 5 minutes, so a client that stops
-  reading no longer keeps its response in server memory.
-- PostgreSQL connections are limited to 10 per replica and kept open for
-  reuse. Set `DATABASE_MAX_CONNECTIONS` to change the limit, and size it
-  across all replicas within PostgreSQL's `max_connections`.
-- Container builds now use GoReleaser's `dockers_v2` configuration.
-- Webhooks targeting RFC 6598 shared address space are now refused.
-- Webhooks targeting a NAT64 (`64:ff9b::/96`) or 6to4 (`2002::/16`)
-  address are now refused when the embedded IPv4 address is refused.
-- Negative `MAX_REQUESTS`, `WEBHOOK_DEBOUNCE_MS`, `WEBHOOK_DEBOUNCE_MAX_MS`
-  and `EVENT_RETENTION_DAYS` settings now prevent startup. Use zero to disable
-  the corresponding behavior.
-- JSON Patch operations on `id`, `createdAt`, `updatedAt` and
-  `catalogId` are refused with `422`, as they already were in a JSON
-  merge patch. `test` operations on those fields are still allowed.
-  An operation on the document root or on a code hosting entry is
-  refused too when its value changes one of those fields.
-- Every `500` carries the same generic detail. A few answered `db error`.
-- The events model no longer has a `deleted_at` column. An existing
-  database keeps the column, unused.
-- Software URLs and aliases are unique within each catalog instead of
-  globally, so several catalogs can list the same repository.
-  `GET /v1/software?url=` returns every match across catalogs.
-- Prometheus metrics carry `service="open-catalog-api"` instead of the
-  path of the running executable, which changed between builds and
-  restarts. Update queries and alerts that select the old value.
-- `POST` and `PATCH` requests with a Content-Type that is not JSON, such
-  as XML or form bodies, are refused with `415`. They used to be decoded
-  without the unknown field check.
-- `POST` and `PATCH` requests without a Content-Type get `415` too. They
-  used to get `400` saying their JSON was malformed, while analysis
-  `PATCH` decoded them.
-
-### Removed
-
-- `PATCH /v1/webhooks/:id`. Delete the webhook and create a new one
-  instead of updating it. Changing its URL used to keep the secret
-  and send it to the new host.
+- The API container runs with a read only root filesystem, in the Helm
+  chart and in `compose.prod.yml`.
+- `POST` and `PATCH` requests without a Content-Type get `415`, like a
+  Content-Type that is not JSON. They used to get `400` saying their
+  JSON was malformed, while analysis `PATCH` decoded them.
 
 ### Fixed
 
-- On PostgreSQL, the software and publisher lists of a catalog read the
-  whole table when the catalog was newer than most rows, as one added
-  to a running instance is. Both tables now index `catalog_id` with the
-  creation order, so these lists take a few index pages.
 - On SIGTERM the API waits at most 5 seconds for open connections, then
   delivers the pending webhooks and exits. A client that stopped reading
   a response used to hold shutdown for up to 5 minutes, until the
@@ -165,6 +63,179 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still routed new connections to the pod. A `preStop` hook now waits
   `shutdownDelaySeconds` (default `5`) first, within the new
   `terminationGracePeriodSeconds` value (default `30`).
+- The OpenAPI document allows up to 4096 `validationErrors` and a
+  131072 character `detail` in a `422`, up from 10 and 2048. A
+  bundle with 12 invalid software IDs got a `422` that broke the
+  document.
+- `POST` and `PATCH` reject an empty software `vitality` with `422`
+  instead of storing `""`, which the OpenAPI document forbids in
+  responses. A software already holding `""` fails every `PATCH` until
+  it sets a vitality or clears it with `null`.
+- `docker compose up` passes `PASETO_KEY` from `.env` to the API, so
+  the development setup can accept writes. The README says how to get a
+  key and a token for it.
+- A `DATABASE_DSN` the API doesn't recognize, such as one with an upper
+  case scheme or quotes around it, no longer ends up in the startup
+  panic with its password.
+- A `page[after]` or `page[before]` cursor whose id holds a NUL
+  character gets `422` on every list. PostgreSQL failed with `500`.
+- A JSON Patch body that repeats a member name, such as `op` twice, and
+  carries a NUL character now gets `422`. It used to skip the NUL check
+  and fail with `500` on PostgreSQL.
+- An analysis `PATCH` with a lone surrogate escape such as `\ud800` or
+  invalid UTF-8 in a string gets `422` on both databases. PostgreSQL
+  failed with `500` while SQLite stored it.
+- The OpenAPI spec now documents the `401` that the webhook `GET`
+  operations send without a token, and the `422` that every list sends
+  for a bad `page[size]`, `page[after]` or `page[before]`.
+- `POST /v1/bundles` and `PATCH /v1/bundles/{id}` no longer answer `500`
+  on PostgreSQL, or link a software that no longer exists on SQLite, when
+  `DELETE /v1/software/{id}` removes one of their `softwareIds` at the
+  same time. Now the bundle write answers `422` or its link goes with the
+  software.
+- On PostgreSQL, `GET /v1/logs?filter=` read every log, so a stream of
+  anonymous filters held every database connection and other requests
+  waited for seconds. A hash index on the log message now serves the
+  exact match, and filters share the search limit: at most half the
+  connections run a search or a filter at once, and one over that
+  answers `503`.
+- A list request that repeats a query key, like `?search=a&search=b`,
+  gets `prev` and `next` links with the first value. The page used the
+  first value but the links carried the last one, so following them
+  paged through a different list.
+- With `compose.prod.yml` behind a reverse proxy on the host, all
+  clients shared one rate limit, because the API saw every request
+  come from the proxy. The compose network now has a fixed subnet,
+  `172.16.80.0/24`, and `TRUSTED_PROXIES` trusts it by default, so each
+  client gets its own limit.
+- `helm test` failed in namespaces that enforce the restricted Pod
+  Security Standard, because its pod set no security context. It now
+  uses the same security settings as the API pod.
+- Releases include `checksums.txt.intoto.jsonl`, a signed record of how
+  the release files were built. The container image carries a record of
+  the same kind. v1.5.0 lacks both because its release workflow failed
+  after publishing the release.
+
+### Security
+
+- A `GET` with a body had the body read into memory before any route
+  ran, so 300 anonymous connections sending 4 MiB bodies held 2.7 GB.
+  A `GET` with a body now gets `400` before the body is read.
+- A request the server could not parse got a `400` quoting up to
+  400 bytes of it, so behind a proxy an anonymous client read back the
+  headers the proxy added. The detail is now a fixed message, and the
+  log gets the error without the request.
+- A request sent after a delete could change the ID its webhook
+  reported, since the event kept a string pointing into the request
+  buffer. Any client could make a delete notification name another
+  resource with an ID of the same length.
+- A failed database query answered 500 without a log line, so an
+  outage or a broken query left only bare 500s behind. Every response
+  of 500 or more now logs the method, the path and the cause. A failed
+  `/readyz` logs why the database is not ready. Clients still get the
+  generic message.
+
+## [1.5.0] - 2026-12-09
+
+### Added
+
+- Bundle endpoints at `/v1/bundles` to create, list, read, update and
+  delete bundles. A bundle holds up to 255 software.
+- An audit stream recording the entity, change, actor and timestamp,
+  readable at `GET /v1/events` and `GET /v1/events/:id`.
+- `EVENT_RETENTION_DAYS` to purge older audit events at startup and
+  daily. It defaults to `365`. Set it to `0` to keep events forever.
+- A webhook `format` field accepting `default`, `standard-webhooks`
+  and `github`, for the existing payload, Standard Webhooks deliveries
+  and GitHub repository dispatches. Existing webhooks keep `default`.
+- `GET /v1/publishers/:id/logs` and `POST /v1/publishers/:id/logs`.
+- RFC 6902 JSON Patch support on `PATCH /v1/logs/:id`, alongside JSON
+  merge patches.
+- A security policy, `SECURITY.md`, saying how to report a vulnerability
+  privately and which versions get fixes.
+- CI checks for the Helm chart with `helm lint` and `kubeconform`, and for
+  GitHub Actions workflows with `actionlint`.
+- CI checks for the Dockerfiles with `hadolint`, and a weekly `trivy`
+  scan of the published container image for Alpine package
+  vulnerabilities.
+- `compose.prod.yml` and `.env.example` to run the published image with
+  PostgreSQL through Docker Compose.
+- A `stable` container image tag, moved by every release that is not a
+  prerelease.
+- `entityType`, `entityId`, `type` and `actor` filters on `GET /v1/events`.
+- An `extraEnv` value on the Helm chart, for environment variables
+  without a dedicated chart value.
+- `webhook_delivery_failures_total` on `/metrics`, counting failed
+  webhook deliveries by `reason`: `transport` when no response arrived,
+  `status` for a non-2xx response. It carries no webhook ID or URL.
+
+### Changed
+
+- The project moved from `italia/developers-italia-api` to
+  `publiccodeyml/open-catalog-api`. The Go module path, the container
+  image `ghcr.io/publiccodeyml/open-catalog-api` and the Helm chart
+  `open-catalog-api`, published under
+  `ghcr.io/publiccodeyml/open-catalog-api/charts`, use the new name.
+  The old image and chart get no new versions. The image runs
+  `/usr/local/bin/open-catalog-api` and keeps `developers-italia-api`
+  and `software-catalog-api` as links to it.
+
+- Paths are case sensitive. `/V1/Software` and other letter cases of a
+  route answer `404` instead of serving the route.
+
+- The rate limit counts IPv6 clients per /64, so a client can no longer
+  avoid it by sending each request from a different address of its
+  network. IPv4-mapped IPv6 addresses count as their IPv4 address.
+
+- Event creation times are indexed to speed up retention purges and date filters.
+
+- The Helm chart runs the API as UID/GID 10001 with the security defaults
+  required by the restricted Pod Security Standard. SQLite storage must
+  be writable by that user.
+- Requests must finish sending within 30 seconds. Idle keep-alive
+  connections close after 120 seconds.
+- Responses must be read within 5 minutes, so a client that stops
+  reading no longer keeps its response in server memory.
+- PostgreSQL connections are limited to 10 per replica and kept open for
+  reuse. Set `DATABASE_MAX_CONNECTIONS` to change the limit, and size it
+  across all replicas within PostgreSQL's `max_connections`.
+- Container builds now use GoReleaser's `dockers_v2` configuration.
+- Webhooks targeting RFC 6598 shared address space are now refused.
+- Webhooks targeting a NAT64 (`64:ff9b::/96`) or 6to4 (`2002::/16`)
+  address are now refused when the embedded IPv4 address is refused.
+- Negative `MAX_REQUESTS`, `WEBHOOK_DEBOUNCE_MS`, `WEBHOOK_DEBOUNCE_MAX_MS`
+  and `EVENT_RETENTION_DAYS` settings now prevent startup. Use zero to disable
+  the corresponding behavior.
+- JSON Patch operations on `id`, `createdAt`, `updatedAt` and
+  `catalogId` are refused with `422`, as they already were in a JSON
+  merge patch. `test` operations on those fields are still allowed.
+  An operation on the document root or on a code hosting entry is
+  refused too when its value changes one of those fields.
+- Every `500` carries the same generic detail. A few answered `db error`.
+- The events model no longer has a `deleted_at` column. An existing
+  database keeps the column, unused.
+- Software URLs and aliases are unique within each catalog instead of
+  globally, so several catalogs can list the same repository.
+  `GET /v1/software?url=` returns every match across catalogs.
+- Prometheus metrics carry `service="open-catalog-api"` instead of the
+  path of the running executable, which changed between builds and
+  restarts. Update queries and alerts that select the old value.
+- `POST` and `PATCH` requests with a Content-Type that is not JSON, such
+  as XML or form bodies, are refused with `415`. They used to be decoded
+  without the unknown field check.
+
+### Removed
+
+- `PATCH /v1/webhooks/:id`. Delete the webhook and create a new one
+  instead of updating it. Changing its URL used to keep the secret
+  and send it to the new host.
+
+### Fixed
+
+- On PostgreSQL, the software and publisher lists of a catalog read the
+  whole table when the catalog was newer than most rows, as one added
+  to a running instance is. Both tables now index `catalog_id` with the
+  creation order, so these lists take a few index pages.
 - On PostgreSQL, a running API keeps reading a table after another
   instance adds a column to it, as a newer release does at startup
   during a rolling update. Prepared statements kept the old columns and
@@ -180,14 +251,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `422`, as POST does, instead of storing `""`. A row already
   holding `""` in one of these fields fails every `PATCH` until it sets
   a value for that field.
-- The OpenAPI document allows up to 4096 `validationErrors` and a
-  131072 character `detail` in a `422`, up from 10 and 2048. A
-  bundle with 12 invalid software IDs got a `422` that broke the
-  document.
-- `POST` and `PATCH` reject an empty software `vitality` with `422`
-  instead of storing `""`, which the OpenAPI document forbids in
-  responses. A software already holding `""` fails every `PATCH` until
-  it sets a vitality or clears it with `null`.
 - Software url and aliases, publisher codeHosting, webhook and catalog
   source URLs containing whitespace are rejected with `422`. A trailing
   space used to pass and was stored as `%20`, creating a second software
@@ -198,20 +261,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   publisher holding such a repeat must drop it in the same PATCH.
 - `docker compose up` starts the API only once PostgreSQL accepts
   connections, instead of letting it crash on startup.
-- `docker compose up` passes `PASETO_KEY` from `.env` to the API, so
-  the development setup can accept writes. The README says how to get a
-  key and a token for it.
-- A `DATABASE_DSN` the API doesn't recognize, such as one with an upper
-  case scheme or quotes around it, no longer ends up in the startup
-  panic with its password.
-- A `page[after]` or `page[before]` cursor whose id holds a NUL
-  character gets `422` on every list. PostgreSQL failed with `500`.
-- A JSON Patch body that repeats a member name, such as `op` twice, and
-  carries a NUL character now gets `422`. It used to skip the NUL check
-  and fail with `500` on PostgreSQL.
-- An analysis `PATCH` with a lone surrogate escape such as `\ud800` or
-  invalid UTF-8 in a string gets `422` on both databases. PostgreSQL
-  failed with `500` while SQLite stored it.
 - The OpenAPI JSON Patch schema now lists the `move` and `copy`
   operations, which the API already accepted.
 - The OpenAPI spec now documents the `url` filter on
@@ -222,9 +271,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   responses, which the API already sent.
 - The OpenAPI spec now documents the `400` that every operation sends for
   a NUL or invalid UTF-8 byte in the query.
-- The OpenAPI spec now documents the `401` that the webhook `GET`
-  operations send without a token, and the `422` that every list sends
-  for a bad `page[size]`, `page[after]` or `page[before]`.
 - Webhook events from requests still running during shutdown are drained before exit.
 - List requests with both `page[after]` and `page[before]` return `422`
   instead of ignoring `page[before]`.
@@ -270,11 +316,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leave behind a log or webhook created on the same resource at the same
   time. It kept the id of the deleted resource and stayed listed. Now the
   create answers `404` or its log or webhook goes with the resource.
-- `POST /v1/bundles` and `PATCH /v1/bundles/{id}` no longer answer `500`
-  on PostgreSQL, or link a software that no longer exists on SQLite, when
-  `DELETE /v1/software/{id}` removes one of their `softwareIds` at the
-  same time. Now the bundle write answers `422` or its link goes with the
-  software.
 - `TRUSTED_PROXIES` ignores spaces around its entries, and the API
   refuses to start on an entry that is not an IP address or a CIDR. A
   padded entry, a hostname or a bad CIDR never matched the proxy, so
@@ -286,16 +327,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   extension. Searches the index can't narrow, like a term with fewer
   than three letters, still read every log, so at most half the
   connections run a search at once and a search over that answers `503`.
-- On PostgreSQL, `GET /v1/logs?filter=` read every log, so a stream of
-  anonymous filters held every database connection and other requests
-  waited for seconds. A hash index on the log message now serves the
-  exact match, and filters share the search limit: at most half the
-  connections run a search or a filter at once, and one over that
-  answers `503`.
-- A list request that repeats a query key, like `?search=a&search=b`,
-  gets `prev` and `next` links with the first value. The page used the
-  first value but the links carried the last one, so following them
-  paged through a different list.
 
 - Publisher PATCH responses include stored timestamps and the default group flag
   for newly added code hosting entries.
@@ -468,22 +499,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Request bodies are now streamed and read only after authentication,
   and a body over 4 MiB gets `413` whether or not it declares its
   length.
-- A `GET` with a body had the body read into memory before any route
-  ran, so 300 anonymous connections sending 4 MiB bodies held 2.7 GB.
-  A `GET` with a body now gets `400` before the body is read.
-- A request the server could not parse got a `400` quoting up to
-  400 bytes of it, so behind a proxy an anonymous client read back the
-  headers the proxy added. The detail is now a fixed message, and the
-  log gets the error without the request.
-- A request sent after a delete could change the ID its webhook
-  reported, since the event kept a string pointing into the request
-  buffer. Any client could make a delete notification name another
-  resource with an ID of the same length.
-- A failed database query answered 500 without a log line, so an
-  outage or a broken query left only bare 500s behind. Every response
-  of 500 or more now logs the method, the path and the cause. A failed
-  `/readyz` logs why the database is not ready. Clients still get the
-  generic message.
 
 ## [1.4.0] - 2026-08-19
 
@@ -600,7 +615,8 @@ some time, and this tag declares the interface stable.
 
 - Go 1.24.
 
-[Unreleased]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.2.0...v1.3.0
