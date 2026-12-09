@@ -43,6 +43,6 @@ organisation:
 platforms:
   - web
 softwareType: standalone/backend
-softwareVersion: v1.4.0
-releaseDate: "2026-08-19"
+softwareVersion: v1.5.0
+releaseDate: "2026-12-09"
 url: "https://github.com/publiccodeyml/open-catalog-api"
