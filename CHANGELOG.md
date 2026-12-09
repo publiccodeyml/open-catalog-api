@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
 ### Added
 
 - Bundle endpoints at `/v1/bundles` to create, list, read, update and
@@ -485,7 +487,8 @@ some time, and this tag declares the interface stable.
 
 - Go 1.24.
 
-[Unreleased]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/publiccodeyml/open-catalog-api/compare/v1.1.0...v1.2.0
