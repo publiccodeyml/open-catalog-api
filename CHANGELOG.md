@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Releases include `checksums.txt.intoto.jsonl`, a signed record of how
+  the release files were built. The container image carries a record of
+  the same kind. v1.5.0 lacks both because its release workflow failed
+  after publishing the release.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added

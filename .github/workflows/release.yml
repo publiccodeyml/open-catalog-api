@@ -83,3 +83,9 @@ jobs:
           subject-name: ${{ steps.image.outputs.name }}
           subject-digest: ${{ steps.image.outputs.digest }}
           push-to-registry: true
+      - name: Publish the release
+        # Last, so a failed step leaves an unpublished draft instead of a
+        # public release without its provenance.
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

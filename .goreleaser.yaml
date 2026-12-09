@@ -39,6 +39,14 @@ changelog:
   # The release body comes from CHANGELOG.md via --release-notes. A
   # generated commit list is not release notes for the OpenSSF badge.
   disable: true
+release:
+  # The release workflow attaches the provenance after goreleaser, and an
+  # immutable release refuses new assets once published. The workflow
+  # publishes the draft as its last step.
+  draft: true
+  # Rerunning a failed release replaces its leftover draft instead of
+  # adding a second draft for the same tag.
+  replace_existing_draft: true
 dockers_v2:
   - dockerfile: Dockerfile.goreleaser
     # Keep the existing image platform. GoReleaser defaults to arm64 too.
