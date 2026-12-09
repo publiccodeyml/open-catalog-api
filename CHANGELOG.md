@@ -41,6 +41,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The project moved from `italia/developers-italia-api` to
+  `publiccodeyml/open-catalog-api`. The Go module path, the container
+  image `ghcr.io/publiccodeyml/open-catalog-api` and the Helm chart
+  `open-catalog-api`, published under
+  `ghcr.io/publiccodeyml/open-catalog-api/charts`, use the new name.
+  The old image and chart get no new versions. The image runs
+  `/usr/local/bin/open-catalog-api` and keeps `developers-italia-api`
+  and `software-catalog-api` as links to it.
+
 - Paths are case sensitive. `/V1/Software` and other letter cases of a
   route answer `404` instead of serving the route.
 
