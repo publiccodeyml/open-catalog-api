@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Release binaries and images are built with Go 1.27.5 and
+  `golang.org/x/net` v0.64.0. Go 1.27.4 carried known vulnerabilities in
+  `net/http`, `net/http/httputil`, `encoding/json` and
+  `mime/multipart`. `golang.org/x/net` v0.63.0 spends excessive CPU on
+  crafted internationalized domain names (GO-2026-7051), which the API
+  reaches when it normalizes software, catalog source and publisher
+  URLs on write requests.
+
 ## [1.5.2] - 2026-12-15
 
 ### Security
