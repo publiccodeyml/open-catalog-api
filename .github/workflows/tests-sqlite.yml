@@ -35,10 +35,8 @@ jobs:
         env:
           GOFLAGS: -mod=readonly
           DATABASE_DSN: "file:/tmp/test.db"
-      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
-        with:
-          repo-checkout: false
-          # Scan with the Go release builds use, not the latest stable,
-          # so standard library vulnerabilities fixed later show up.
-          go-version-input: ""
-          go-version-file: go.mod
+      - # Scan with the Go release builds use: the setup-go step above
+        # reads the toolchain line in go.mod. golang/govulncheck-action
+        # installs its own Go from the go line and reported standard
+        # library vulnerabilities that toolchain already fixes.
+        run: go tool govulncheck ./...
