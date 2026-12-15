@@ -88,6 +88,15 @@ jobs:
       - name: Publish the release
         # Last, so a failed step leaves an unpublished draft instead of a
         # public release without its provenance.
-        run: gh release edit "$GITHUB_REF_NAME" --draft=false
+        run: |
+          # goreleaser dropped --release-notes without an error, and
+          # v1.5.0 to v1.5.2 went out empty. Check while it is a draft:
+          # publishing notifies watchers with whatever body it has.
+          body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+          if [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+            echo "::error::The draft release has no notes."
+            exit 1
+          fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
