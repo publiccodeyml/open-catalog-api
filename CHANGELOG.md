@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The GitHub release page shows the release's section of this changelog.
+  The pages of v1.5.0, v1.5.1 and v1.5.2 were published empty.
+
 ### Security
 
 - Release binaries and images are built with Go 1.27.5 and
